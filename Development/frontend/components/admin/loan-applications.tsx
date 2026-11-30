@@ -2,7 +2,12 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Search } from 'lucide-react'
+import {
+  ChevronRight,
+  IndianRupee,
+  Search,
+} from 'lucide-react'
+import { cn } from '@/lib/utils'
 
 type LoanStatus = 'SUBMITTED' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED'
 
@@ -61,6 +66,17 @@ const previewApplications: LoanApplication[] = [
     createdAt: '8 Nov 2082',
   },
 ]
+
+const statusStyles: Record<LoanStatus, string> = {
+  SUBMITTED: 'border-amber-200 bg-amber-50 text-amber-800',
+  UNDER_REVIEW: 'border-blue-200 bg-blue-50 text-blue-800',
+  APPROVED: 'border-emerald-200 bg-accent text-primary',
+  REJECTED: 'border-red-200 bg-red-50 text-red-700',
+}
+
+function formatNpr(amount: number) {
+  return `Rs. ${amount.toLocaleString('en-IN')}`
+}
 
 export function LoanApplications() {
   const [query, setQuery] = useState('')
@@ -143,18 +159,73 @@ export function LoanApplications() {
         </select>
       </section>
 
-      {/* Application list will be added in Part 3 */}
+      {/* Loan Applications List */}
       <section
         aria-label="Loan applications"
         className="mt-6 overflow-hidden rounded-2xl border border-border bg-card"
       >
-        <div className="flex min-h-32 items-center justify-center px-6 text-center">
-          <p className="text-sm text-muted-foreground">
-            {applications.length} application(s) match your filters.
-            Application list coming in Part 3.
-          </p>
-        </div>
+        {applications.length === 0 ? (
+          <div className="flex min-h-64 items-center justify-center px-6 text-center">
+            <p className="text-sm text-muted-foreground">
+              No applications found.
+            </p>
+          </div>
+        ) : (
+          <ul className="divide-y divide-border">
+            {applications.map((application) => (
+              <li key={application.id}>
+                <button
+                  type="button"
+                  className="group flex w-full items-center gap-4 px-4 py-4 text-left transition-colors hover:bg-secondary/60 sm:px-5"
+                >
+                  {/* Loan Icon */}
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent text-primary">
+                    <IndianRupee
+                      aria-hidden="true"
+                      className="size-5"
+                    />
+                  </span>
+
+                  {/* Application Information */}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-xs font-semibold text-primary">
+                        {application.referenceNo}
+                      </p>
+
+                      <span
+                        className={cn(
+                          'rounded-full border px-2 py-0.5 text-[10px] font-semibold',
+                          statusStyles[application.status],
+                        )}
+                      >
+                        {application.status.replace('_', ' ')}
+                      </span>
+                    </div>
+
+                    <p className="mt-1 text-sm font-semibold">
+                      {application.fullName} · {application.loanType}
+                    </p>
+
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {formatNpr(application.amount)} ·{' '}
+                      {application.durationMonths} months
+                    </p>
+                  </div>
+
+                  {/* View Details Icon */}
+                  <ChevronRight
+                    aria-hidden="true"
+                    className="size-4 shrink-0 text-muted-foreground group-hover:text-primary"
+                  />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
+
+      {/* Application details drawer will be added in Part 4 */}
     </div>
   )
 }
