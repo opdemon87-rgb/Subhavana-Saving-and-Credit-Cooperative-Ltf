@@ -178,7 +178,7 @@ export function MemberManagement() {
         </span>
       </div>
 
-      {/* Member summary cards */}
+      {/* Member summary */}
       <section
         aria-label="Member summary"
         className="mt-8 grid gap-4 sm:grid-cols-3"
@@ -222,7 +222,7 @@ export function MemberManagement() {
         ))}
       </section>
 
-      {/* Member search and filters */}
+      {/* Search and filters */}
       <section
         aria-label="Member filters"
         className="mt-6 grid gap-3 rounded-2xl border border-border bg-card p-4 sm:grid-cols-2 xl:grid-cols-[minmax(220px,1fr)_170px_190px_150px]"
@@ -401,7 +401,134 @@ export function MemberManagement() {
         )}
       </section>
 
-      {/* Member details drawer will be added in Parts 5–6 */}
+      {/* Member profile drawer */}
+      {selected && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="member-detail-heading"
+          className="fixed inset-0 z-50 flex justify-end bg-slate-950/40"
+          onClick={() => setSelected(null)}
+        >
+          <aside
+            className="h-full w-full max-w-lg overflow-y-auto bg-background p-5 shadow-2xl sm:p-6"
+            onClick={(event) => event.stopPropagation()}
+          >
+            {/* Drawer heading */}
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+                  Member profile
+                </p>
+
+                <h2
+                  id="member-detail-heading"
+                  className="mt-2 text-xl font-bold"
+                >
+                  {selected.fullName}
+                </h2>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSelected(null)}
+                aria-label="Close member details"
+                className="rounded-lg p-2 text-muted-foreground hover:bg-secondary"
+              >
+                <X aria-hidden="true" className="size-5" />
+              </button>
+            </div>
+
+            {/* Member identity card */}
+            <div className="mt-6 flex items-center gap-3 rounded-xl border border-border bg-accent/50 p-4">
+              <span className="flex size-11 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
+                {selected.fullName
+                  .split(' ')
+                  .map((part) => part[0])
+                  .slice(0, 2)
+                  .join('')
+                  .toUpperCase()}
+              </span>
+
+              <div>
+                <p className="font-semibold">
+                  {selected.fullName}
+                </p>
+
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {selected.role} · Member since {selected.memberSince}
+                </p>
+              </div>
+            </div>
+
+            {/* Member contact information */}
+            <dl className="mt-6 divide-y divide-border rounded-xl border border-border">
+              {[
+                ['Email', selected.email],
+                ['Phone', selected.phone],
+                ['Province', selected.province],
+                ['Account role', selected.role],
+              ].map(([label, value]) => (
+                <div
+                  key={label}
+                  className="flex justify-between gap-4 px-4 py-3"
+                >
+                  <dt className="text-sm text-muted-foreground">
+                    {label}
+                  </dt>
+
+                  <dd className="text-right text-sm font-medium">
+                    {value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+
+            {/* KYC review */}
+            <div className="mt-6 rounded-xl border border-border p-4">
+              <div className="flex items-center gap-2">
+                <BadgeCheck
+                  aria-hidden="true"
+                  className="size-5 text-primary"
+                />
+
+                <h3 className="text-sm font-semibold">
+                  KYC review
+                </h3>
+              </div>
+
+              <label
+                htmlFor="member-kyc-status"
+                className="mt-4 block text-sm text-muted-foreground"
+              >
+                Verification status
+              </label>
+
+              <select
+                id="member-kyc-status"
+                value={selected.kycStatus}
+                onChange={(event) =>
+                  setSelected({
+                    ...selected,
+                    kycStatus: event.target.value as KycStatus,
+                  })
+                }
+                className="mt-2 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary"
+              >
+                <option value="PENDING">Pending</option>
+                <option value="VERIFIED">Verified</option>
+                <option value="REJECTED">Rejected</option>
+              </select>
+
+              <p className="mt-2 text-xs text-muted-foreground">
+                Preview only. This does not update the member record.
+              </p>
+            </div>
+
+            {/* Drawer actions will be completed in Part 6 */}
+          </aside>
+        </div>
+      )}
     </div>
   )
 }
