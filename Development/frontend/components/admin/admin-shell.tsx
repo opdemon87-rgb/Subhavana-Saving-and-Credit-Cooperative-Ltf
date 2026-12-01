@@ -21,6 +21,7 @@ const navigation = [
   { label: 'Support inbox', href: '/admin/support', icon: Headset },// Adding the support inbox link to the navigation
   { label: 'Content', href: '/admin/content', icon: FileText },
   { label: 'Settings', href: '/admin/settings', icon: Settings },
+  { label: 'Members', href: '/admin/members', icon: Users },
 
 ]
 
