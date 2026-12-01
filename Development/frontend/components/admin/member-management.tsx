@@ -157,6 +157,7 @@ export function MemberManagement() {
 
   return (
     <div>
+      {/* Page heading */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-semibold uppercase tracking-wider text-primary">
@@ -177,6 +178,7 @@ export function MemberManagement() {
         </span>
       </div>
 
+      {/* Member summary cards */}
       <section
         aria-label="Member summary"
         className="mt-8 grid gap-4 sm:grid-cols-3"
@@ -184,20 +186,24 @@ export function MemberManagement() {
         {[
           {
             label: 'Members shown',
-            value: members.filter((member) => member.role === 'MEMBER').length,
+            value: members.filter(
+              (member) => member.role === 'MEMBER',
+            ).length,
           },
           {
             label: 'KYC pending',
             value: members.filter(
               (member) =>
-                member.role === 'MEMBER' && member.kycStatus === 'PENDING',
+                member.role === 'MEMBER' &&
+                member.kycStatus === 'PENDING',
             ).length,
           },
           {
             label: 'KYC verified',
             value: members.filter(
               (member) =>
-                member.role === 'MEMBER' && member.kycStatus === 'VERIFIED',
+                member.role === 'MEMBER' &&
+                member.kycStatus === 'VERIFIED',
             ).length,
           },
         ].map((item) => (
@@ -215,6 +221,187 @@ export function MemberManagement() {
           </article>
         ))}
       </section>
+
+      {/* Member search and filters */}
+      <section
+        aria-label="Member filters"
+        className="mt-6 grid gap-3 rounded-2xl border border-border bg-card p-4 sm:grid-cols-2 xl:grid-cols-[minmax(220px,1fr)_170px_190px_150px]"
+      >
+        <div className="relative">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search name, email or phone"
+            aria-label="Search members"
+            className="h-10 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+          />
+        </div>
+
+        <select
+          value={kycFilter}
+          onChange={(event) =>
+            setKycFilter(event.target.value as 'ALL' | KycStatus)
+          }
+          aria-label="Filter by KYC status"
+          className="h-10 rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary"
+        >
+          <option value="ALL">All KYC statuses</option>
+          <option value="PENDING">Pending</option>
+          <option value="VERIFIED">Verified</option>
+          <option value="REJECTED">Rejected</option>
+        </select>
+
+        <select
+          value={provinceFilter}
+          onChange={(event) => setProvinceFilter(event.target.value)}
+          aria-label="Filter by province"
+          className="h-10 rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary"
+        >
+          {provinces.map((province) => (
+            <option key={province} value={province}>
+              {province}
+            </option>
+          ))}
+        </select>
+
+        <select
+          value={roleFilter}
+          onChange={(event) =>
+            setRoleFilter(event.target.value as 'ALL' | AccountRole)
+          }
+          aria-label="Filter by account role"
+          className="h-10 rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary"
+        >
+          <option value="ALL">All roles</option>
+          <option value="MEMBER">Member</option>
+          <option value="STAFF">Staff</option>
+          <option value="ADMIN">Admin</option>
+        </select>
+      </section>
+
+      {/* Member table */}
+      <section
+        aria-label="Member list"
+        className="mt-6 overflow-hidden rounded-2xl border border-border bg-card"
+      >
+        {filteredMembers.length === 0 ? (
+          <div className="flex min-h-56 flex-col items-center justify-center px-6 text-center">
+            <Users
+              aria-hidden="true"
+              className="size-9 text-muted-foreground"
+            />
+
+            <h2 className="mt-4 font-semibold">
+              No members found
+            </h2>
+
+            <p className="mt-2 text-sm text-muted-foreground">
+              Try changing your search or filters.
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[760px] text-left text-sm">
+              <thead className="border-b border-border bg-secondary/60 text-xs uppercase tracking-wide text-muted-foreground">
+                <tr>
+                  <th scope="col" className="px-5 py-3 font-semibold">
+                    Member
+                  </th>
+
+                  <th scope="col" className="px-5 py-3 font-semibold">
+                    Province
+                  </th>
+
+                  <th scope="col" className="px-5 py-3 font-semibold">
+                    Role
+                  </th>
+
+                  <th scope="col" className="px-5 py-3 font-semibold">
+                    KYC status
+                  </th>
+
+                  <th scope="col" className="px-5 py-3 font-semibold">
+                    Joined
+                  </th>
+
+                  <th scope="col" className="px-5 py-3 font-semibold">
+                    <span className="sr-only">View details</span>
+                  </th>
+                </tr>
+              </thead>
+
+              <tbody className="divide-y divide-border">
+                {filteredMembers.map((member) => (
+                  <tr
+                    key={member.id}
+                    className="transition-colors hover:bg-secondary/40"
+                  >
+                    <td className="px-5 py-4">
+                      <p className="font-semibold text-foreground">
+                        {member.fullName}
+                      </p>
+
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {member.email}
+                      </p>
+                    </td>
+
+                    <td className="px-5 py-4 text-muted-foreground">
+                      <span className="inline-flex items-center gap-1.5">
+                        <MapPin
+                          aria-hidden="true"
+                          className="size-3.5"
+                        />
+                        {member.province}
+                      </span>
+                    </td>
+
+                    <td className="px-5 py-4 text-muted-foreground">
+                      {member.role}
+                    </td>
+
+                    <td className="px-5 py-4">
+                      <span
+                        className={cn(
+                          'inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold',
+                          kycStyles[member.kycStatus],
+                        )}
+                      >
+                        {member.kycStatus}
+                      </span>
+                    </td>
+
+                    <td className="px-5 py-4 text-muted-foreground">
+                      {member.memberSince}
+                    </td>
+
+                    <td className="px-5 py-4 text-right">
+                      <button
+                        type="button"
+                        onClick={() => setSelected(member)}
+                        aria-label={`View ${member.fullName}`}
+                        className="rounded-lg p-2 text-muted-foreground hover:bg-secondary hover:text-primary"
+                      >
+                        <ChevronRight
+                          aria-hidden="true"
+                          className="size-4"
+                        />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {/* Member details drawer will be added in Parts 5–6 */}
     </div>
   )
 }
