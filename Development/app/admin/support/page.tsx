@@ -1,5 +1,5 @@
-import { SupportInbox } from '@/frontend/components/admin/support-inbox'
+import { AdminOverview } from '@/frontend/components/admin/admin-overview'
 
-export default function AdminSupportPage() {
-  return <SupportInbox />
+export default function AdminPage() {
+  return <AdminOverview />
 }
