@@ -118,6 +118,11 @@ export function ContentManagement() {
     setIsCreating(true)
   }
 
+  function closeEditor() {
+    setEditing(null)
+    setIsCreating(false)
+  }
+
   function saveItem(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
@@ -132,11 +137,13 @@ export function ContentManagement() {
             item.id === editing.id ? editing : item,
           )
 
-      return { ...current, [section]: updatedItems }
+      return {
+        ...current,
+        [section]: updatedItems,
+      }
     })
 
-    setEditing(null)
-    setIsCreating(false)
+    closeEditor()
   }
 
   return (
@@ -213,7 +220,7 @@ export function ContentManagement() {
             className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-emerald-900"
           >
             <Plus aria-hidden="true" className="size-4" />
-            Add {section.slice(0, -1)}
+            Add {section === 'Branches' ? 'Branch' : section.slice(0, -1)}
           </button>
         </div>
 
@@ -228,22 +235,16 @@ export function ContentManagement() {
                 <button
                   type="button"
                   onClick={() => {
-                    setEditing(item)
+                    setEditing({ ...item })
                     setIsCreating(false)
                   }}
                   className="flex w-full items-start gap-3 rounded-lg px-2 py-4 text-left hover:bg-secondary/50"
                 >
                   <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-primary">
                     {section === 'Branches' ? (
-                      <MapPin
-                        aria-hidden="true"
-                        className="size-4"
-                      />
+                      <MapPin aria-hidden="true" className="size-4" />
                     ) : (
-                      <FileText
-                        aria-hidden="true"
-                        className="size-4"
-                      />
+                      <FileText aria-hidden="true" className="size-4" />
                     )}
                   </span>
 
@@ -287,13 +288,12 @@ export function ContentManagement() {
           aria-modal="true"
           aria-labelledby="content-editor-heading"
           className="fixed inset-0 z-50 flex justify-end bg-slate-950/40"
-          onClick={() => setEditing(null)}
+          onClick={closeEditor}
         >
           <aside
             className="h-full w-full max-w-lg overflow-y-auto bg-background p-5 shadow-2xl sm:p-6"
             onClick={(event) => event.stopPropagation()}
           >
-            {/* Editor heading */}
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wide text-primary">
@@ -310,7 +310,7 @@ export function ContentManagement() {
 
               <button
                 type="button"
-                onClick={() => setEditing(null)}
+                onClick={closeEditor}
                 aria-label="Close editor"
                 className="rounded-lg p-2 text-muted-foreground hover:bg-secondary"
               >
@@ -318,9 +318,16 @@ export function ContentManagement() {
               </button>
             </div>
 
+            {/* Preview notice */}
+            <div className="mt-5 rounded-lg border border-amber-200 bg-amber-50 p-3">
+              <p className="text-xs leading-relaxed text-amber-900">
+                Preview mode: Changes are stored temporarily in the page
+                state. They will not update the live website or database.
+              </p>
+            </div>
+
             {/* Editor form */}
             <form onSubmit={saveItem} className="mt-6 space-y-4">
-              {/* Title */}
               <div>
                 <label
                   htmlFor="content-title"
@@ -339,11 +346,11 @@ export function ContentManagement() {
                       title: event.target.value,
                     })
                   }
-                  className="mt-1.5 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm"
+                  placeholder="Enter a title"
+                  className="mt-1.5 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary"
                 />
               </div>
 
-              {/* Category */}
               <div>
                 <label
                   htmlFor="content-category"
@@ -362,11 +369,11 @@ export function ContentManagement() {
                       category: event.target.value,
                     })
                   }
-                  className="mt-1.5 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm"
+                  placeholder="Enter a category"
+                  className="mt-1.5 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary"
                 />
               </div>
 
-              {/* Details */}
               <div>
                 <label
                   htmlFor="content-detail"
@@ -386,11 +393,11 @@ export function ContentManagement() {
                       detail: event.target.value,
                     })
                   }
-                  className="mt-1.5 w-full rounded-lg border border-border bg-background p-3 text-sm"
+                  placeholder="Enter content details..."
+                  className="mt-1.5 w-full rounded-lg border border-border bg-background p-3 text-sm outline-none focus:border-primary"
                 />
               </div>
 
-              {/* Visibility */}
               <div>
                 <label
                   htmlFor="content-status"
@@ -408,14 +415,30 @@ export function ContentManagement() {
                       status: event.target.value as ContentItem['status'],
                     })
                   }
-                  className="mt-1.5 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm"
+                  className="mt-1.5 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary"
                 >
                   <option value="Draft">Draft</option>
                   <option value="Published">Published</option>
                 </select>
               </div>
 
-              {/* Save actions will be completed in Part 4 */}
+              {/* Form actions */}
+              <div className="flex justify-end gap-3 border-t border-border pt-5">
+                <button
+                  type="button"
+                  onClick={closeEditor}
+                  className="rounded-lg border border-border px-4 py-2.5 text-sm font-semibold hover:bg-secondary"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-emerald-900"
+                >
+                  {isCreating ? 'Create item' : 'Save changes'}
+                </button>
+              </div>
             </form>
           </aside>
         </div>
