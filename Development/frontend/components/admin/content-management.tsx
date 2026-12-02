@@ -2,7 +2,14 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { FileText, MapPin, Plus, Search, X } from 'lucide-react'
+import {
+  FileText,
+  MapPin,
+  Plus,
+  Search,
+  X,
+  Trash2,
+} from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 type ContentSection = 'Notices' | 'News' | 'Rates' | 'Branches'
@@ -89,6 +96,13 @@ const sections: ContentSection[] = [
   'Branches',
 ]
 
+const sectionLabels: Record<ContentSection, string> = {
+  Notices: 'Notice',
+  News: 'News item',
+  Rates: 'Rate',
+  Branches: 'Branch',
+}
+
 export function ContentManagement() {
   const [content, setContent] = useState(initialContent)
   const [section, setSection] = useState<ContentSection>('Notices')
@@ -105,6 +119,11 @@ export function ContentManagement() {
         .includes(normalizedQuery),
     )
   }, [content, section, query])
+
+  const totalItems = sections.reduce(
+    (total, item) => total + content[item].length,
+    0,
+  )
 
   function openNewItem() {
     setEditing({
@@ -146,6 +165,25 @@ export function ContentManagement() {
     closeEditor()
   }
 
+  function deleteItem(item: ContentItem) {
+    const confirmed = window.confirm(
+      `Are you sure you want to delete "${item.title}"?`,
+    )
+
+    if (!confirmed) return
+
+    setContent((current) => ({
+      ...current,
+      [section]: current[section].filter(
+        (existing) => existing.id !== item.id,
+      ),
+    }))
+
+    if (editing?.id === item.id) {
+      closeEditor()
+    }
+  }
+
   return (
     <div>
       {/* Page heading */}
@@ -167,6 +205,42 @@ export function ContentManagement() {
         <span className="rounded-full border border-gold/40 bg-gold/10 px-3 py-1.5 text-xs font-semibold text-amber-900">
           Preview only
         </span>
+      </div>
+
+      {/* Content overview */}
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {sections.map((item) => (
+          <button
+            key={item}
+            type="button"
+            onClick={() => {
+              setSection(item)
+              setQuery('')
+            }}
+            className={cn(
+              'rounded-xl border p-4 text-left transition',
+              section === item
+                ? 'border-primary bg-accent/40'
+                : 'border-border bg-card hover:bg-secondary/40',
+            )}
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-medium text-muted-foreground">
+                {item}
+              </span>
+
+              <FileText className="size-4 text-primary" />
+            </div>
+
+            <p className="mt-2 text-2xl font-bold text-foreground">
+              {content[item].length}
+            </p>
+
+            <p className="mt-1 text-xs text-muted-foreground">
+              Content entries
+            </p>
+          </button>
+        ))}
       </div>
 
       {/* Content section tabs */}
@@ -220,25 +294,37 @@ export function ContentManagement() {
             className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-emerald-900"
           >
             <Plus aria-hidden="true" className="size-4" />
-            Add {section === 'Branches' ? 'Branch' : section.slice(0, -1)}
+            Add {sectionLabels[section]}
           </button>
         </div>
 
+        {/* Content list */}
         {filteredItems.length === 0 ? (
-          <p className="py-12 text-center text-sm text-muted-foreground">
-            No {section.toLowerCase()} match your search.
-          </p>
+          <div className="py-12 text-center">
+            <FileText className="mx-auto size-8 text-muted-foreground/50" />
+
+            <p className="mt-3 text-sm font-medium text-foreground">
+              No content found
+            </p>
+
+            <p className="mt-1 text-xs text-muted-foreground">
+              Try another search or create a new {sectionLabels[section].toLowerCase()}.
+            </p>
+          </div>
         ) : (
           <ul className="mt-4 divide-y divide-border">
             {filteredItems.map((item) => (
-              <li key={item.id}>
+              <li
+                key={item.id}
+                className="flex items-start gap-2"
+              >
                 <button
                   type="button"
                   onClick={() => {
                     setEditing({ ...item })
                     setIsCreating(false)
                   }}
-                  className="flex w-full items-start gap-3 rounded-lg px-2 py-4 text-left hover:bg-secondary/50"
+                  className="flex min-w-0 flex-1 items-start gap-3 rounded-lg px-2 py-4 text-left hover:bg-secondary/50"
                 >
                   <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-primary">
                     {section === 'Branches' ? (
@@ -275,10 +361,26 @@ export function ContentManagement() {
                     </span>
                   </span>
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => deleteItem(item)}
+                  aria-label={`Delete ${item.title}`}
+                  className="mt-4 rounded-lg p-2 text-muted-foreground transition hover:bg-red-50 hover:text-red-600"
+                >
+                  <Trash2 aria-hidden="true" className="size-4" />
+                </button>
               </li>
             ))}
           </ul>
         )}
+
+        <div className="mt-3 border-t border-border pt-3 text-xs text-muted-foreground">
+          Showing {filteredItems.length} of {content[section].length} entries
+          <span className="float-right">
+            {totalItems} total entries
+          </span>
+        </div>
       </section>
 
       {/* Content editor drawer */}
@@ -422,22 +524,37 @@ export function ContentManagement() {
                 </select>
               </div>
 
-              {/* Form actions */}
-              <div className="flex justify-end gap-3 border-t border-border pt-5">
-                <button
-                  type="button"
-                  onClick={closeEditor}
-                  className="rounded-lg border border-border px-4 py-2.5 text-sm font-semibold hover:bg-secondary"
-                >
-                  Cancel
-                </button>
+              {/* Editor actions */}
+              <div className="flex justify-between gap-3 border-t border-border pt-5">
+                {!isCreating ? (
+                  <button
+                    type="button"
+                    onClick={() => deleteItem(editing)}
+                    className="inline-flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-50"
+                  >
+                    <Trash2 aria-hidden="true" className="size-4" />
+                    Delete
+                  </button>
+                ) : (
+                  <span />
+                )}
 
-                <button
-                  type="submit"
-                  className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-emerald-900"
-                >
-                  {isCreating ? 'Create item' : 'Save changes'}
-                </button>
+                <div className="flex gap-3">
+                  <button
+                    type="button"
+                    onClick={closeEditor}
+                    className="rounded-lg border border-border px-4 py-2.5 text-sm font-semibold hover:bg-secondary"
+                  >
+                    Cancel
+                  </button>
+
+                  <button
+                    type="submit"
+                    className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-emerald-900"
+                  >
+                    {isCreating ? 'Create item' : 'Save changes'}
+                  </button>
+                </div>
               </div>
             </form>
           </aside>
