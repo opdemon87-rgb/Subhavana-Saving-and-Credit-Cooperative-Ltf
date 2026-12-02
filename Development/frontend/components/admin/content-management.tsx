@@ -217,7 +217,6 @@ export function ContentManagement() {
           </button>
         </div>
 
-        {/* Empty search result */}
         {filteredItems.length === 0 ? (
           <p className="py-12 text-center text-sm text-muted-foreground">
             No {section.toLowerCase()} match your search.
@@ -281,7 +280,146 @@ export function ContentManagement() {
         )}
       </section>
 
-      {/* Content editor will be completed in Part 3 */}
+      {/* Content editor drawer */}
+      {editing && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="content-editor-heading"
+          className="fixed inset-0 z-50 flex justify-end bg-slate-950/40"
+          onClick={() => setEditing(null)}
+        >
+          <aside
+            className="h-full w-full max-w-lg overflow-y-auto bg-background p-5 shadow-2xl sm:p-6"
+            onClick={(event) => event.stopPropagation()}
+          >
+            {/* Editor heading */}
+            <div className="flex items-start justify-between">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+                  {section}
+                </p>
+
+                <h2
+                  id="content-editor-heading"
+                  className="mt-2 text-xl font-bold"
+                >
+                  {isCreating ? 'Create item' : 'Edit item'}
+                </h2>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setEditing(null)}
+                aria-label="Close editor"
+                className="rounded-lg p-2 text-muted-foreground hover:bg-secondary"
+              >
+                <X aria-hidden="true" className="size-5" />
+              </button>
+            </div>
+
+            {/* Editor form */}
+            <form onSubmit={saveItem} className="mt-6 space-y-4">
+              {/* Title */}
+              <div>
+                <label
+                  htmlFor="content-title"
+                  className="text-sm font-medium"
+                >
+                  Title
+                </label>
+
+                <input
+                  id="content-title"
+                  required
+                  value={editing.title}
+                  onChange={(event) =>
+                    setEditing({
+                      ...editing,
+                      title: event.target.value,
+                    })
+                  }
+                  className="mt-1.5 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm"
+                />
+              </div>
+
+              {/* Category */}
+              <div>
+                <label
+                  htmlFor="content-category"
+                  className="text-sm font-medium"
+                >
+                  Category or province
+                </label>
+
+                <input
+                  id="content-category"
+                  required
+                  value={editing.category}
+                  onChange={(event) =>
+                    setEditing({
+                      ...editing,
+                      category: event.target.value,
+                    })
+                  }
+                  className="mt-1.5 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm"
+                />
+              </div>
+
+              {/* Details */}
+              <div>
+                <label
+                  htmlFor="content-detail"
+                  className="text-sm font-medium"
+                >
+                  Details
+                </label>
+
+                <textarea
+                  id="content-detail"
+                  rows={5}
+                  required
+                  value={editing.detail}
+                  onChange={(event) =>
+                    setEditing({
+                      ...editing,
+                      detail: event.target.value,
+                    })
+                  }
+                  className="mt-1.5 w-full rounded-lg border border-border bg-background p-3 text-sm"
+                />
+              </div>
+
+              {/* Visibility */}
+              <div>
+                <label
+                  htmlFor="content-status"
+                  className="text-sm font-medium"
+                >
+                  Visibility
+                </label>
+
+                <select
+                  id="content-status"
+                  value={editing.status}
+                  onChange={(event) =>
+                    setEditing({
+                      ...editing,
+                      status: event.target.value as ContentItem['status'],
+                    })
+                  }
+                  className="mt-1.5 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm"
+                >
+                  <option value="Draft">Draft</option>
+                  <option value="Published">Published</option>
+                </select>
+              </div>
+
+              {/* Save actions will be completed in Part 4 */}
+            </form>
+          </aside>
+        </div>
+      )}
     </div>
   )
 }
