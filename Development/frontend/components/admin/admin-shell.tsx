@@ -22,6 +22,7 @@ const navigation = [
   { label: 'Content', href: '/admin/content', icon: FileText },
   { label: 'Settings', href: '/admin/settings', icon: Settings },
   { label: 'Members', href: '/admin/members', icon: Users },
+  { label: 'Content', href: '/admin/content', icon: FileText }
 
 ]
 
