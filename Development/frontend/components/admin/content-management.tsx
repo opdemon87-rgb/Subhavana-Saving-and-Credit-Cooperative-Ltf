@@ -190,7 +190,98 @@ export function ContentManagement() {
         ))}
       </div>
 
-      {/* Search and content list will be completed in Part 2 */}
+      {/* Search and content list */}
+      <section className="mt-5 rounded-2xl border border-border bg-card p-4">
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <div className="relative flex-1">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            />
+
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={`Search ${section.toLowerCase()}...`}
+              className="h-10 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm outline-none focus:border-primary"
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={openNewItem}
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-emerald-900"
+          >
+            <Plus aria-hidden="true" className="size-4" />
+            Add {section.slice(0, -1)}
+          </button>
+        </div>
+
+        {/* Empty search result */}
+        {filteredItems.length === 0 ? (
+          <p className="py-12 text-center text-sm text-muted-foreground">
+            No {section.toLowerCase()} match your search.
+          </p>
+        ) : (
+          <ul className="mt-4 divide-y divide-border">
+            {filteredItems.map((item) => (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditing(item)
+                    setIsCreating(false)
+                  }}
+                  className="flex w-full items-start gap-3 rounded-lg px-2 py-4 text-left hover:bg-secondary/50"
+                >
+                  <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-primary">
+                    {section === 'Branches' ? (
+                      <MapPin
+                        aria-hidden="true"
+                        className="size-4"
+                      />
+                    ) : (
+                      <FileText
+                        aria-hidden="true"
+                        className="size-4"
+                      />
+                    )}
+                  </span>
+
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold text-foreground">
+                        {item.title}
+                      </span>
+
+                      <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                        {item.category}
+                      </span>
+
+                      <span
+                        className={cn(
+                          'rounded-full px-2 py-0.5 text-[10px] font-semibold',
+                          item.status === 'Published'
+                            ? 'bg-accent text-primary'
+                            : 'bg-amber-50 text-amber-800',
+                        )}
+                      >
+                        {item.status}
+                      </span>
+                    </span>
+
+                    <span className="mt-1 block text-sm text-muted-foreground">
+                      {item.detail}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {/* Content editor will be completed in Part 3 */}
     </div>
   )
 }
