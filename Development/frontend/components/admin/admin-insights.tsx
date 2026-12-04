@@ -95,7 +95,82 @@ export function AdminInsights() {
         </p>
       </article>
 
-      {/* Notifications panel will be added in Part 2 */}
+      {/* Notifications */}
+      <article className="relative rounded-2xl border border-border bg-card p-5 shadow-sm">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <Bell
+                aria-hidden="true"
+                className="size-5 text-primary"
+              />
+
+              <h2 className="font-semibold">Notifications</h2>
+
+              {notifications.length > 0 && (
+                <span className="rounded-full bg-gold/20 px-2 py-0.5 text-xs font-bold text-amber-900">
+                  {notifications.length}
+                </span>
+              )}
+            </div>
+
+            <p className="mt-1 text-xs text-muted-foreground">
+              Sample items needing attention
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setOpen((current) => !current)}
+            aria-expanded={open}
+            className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold hover:bg-secondary"
+          >
+            {open ? 'Close' : 'View'}
+          </button>
+        </div>
+
+        {/* Notification List */}
+        {open && (
+          <ul className="mt-4 divide-y divide-border">
+            {notifications.length === 0 ? (
+              <li className="py-6 text-center text-sm text-muted-foreground">
+                You’re all caught up.
+              </li>
+            ) : (
+              notifications.map((item) => (
+                <li
+                  key={item.id}
+                  className="flex items-start gap-3 py-3"
+                >
+                  <span className="mt-1 size-2 shrink-0 rounded-full bg-gold" />
+
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium">
+                      {item.title}
+                    </p>
+
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {item.time}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => dismiss(item.id)}
+                    aria-label={`Dismiss ${item.title}`}
+                    className="rounded-md p-1 text-muted-foreground hover:bg-secondary hover:text-foreground"
+                  >
+                    <X
+                      aria-hidden="true"
+                      className="size-4"
+                    />
+                  </button>
+                </li>
+              ))
+            )}
+          </ul>
+        )}
+      </article>
     </section>
   )
 }
