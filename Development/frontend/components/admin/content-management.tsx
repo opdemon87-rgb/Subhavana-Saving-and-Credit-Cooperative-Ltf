@@ -9,6 +9,7 @@ import {
   Search,
   X,
   Trash2,
+  Pencil,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -96,11 +97,11 @@ const sections: ContentSection[] = [
   'Branches',
 ]
 
-const sectionLabels: Record<ContentSection, string> = {
-  Notices: 'Notice',
-  News: 'News item',
-  Rates: 'Rate',
-  Branches: 'Branch',
+const addLabels: Record<ContentSection, string> = {
+  Notices: 'Add Notice',
+  News: 'Add News',
+  Rates: 'Add Rate',
+  Branches: 'Add Branch',
 }
 
 export function ContentManagement() {
@@ -109,6 +110,7 @@ export function ContentManagement() {
   const [query, setQuery] = useState('')
   const [editing, setEditing] = useState<ContentItem | null>(null)
   const [isCreating, setIsCreating] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState<string | null>(null)
 
   const filteredItems = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase()
@@ -119,11 +121,6 @@ export function ContentManagement() {
         .includes(normalizedQuery),
     )
   }, [content, section, query])
-
-  const totalItems = sections.reduce(
-    (total, item) => total + content[item].length,
-    0,
-  )
 
   function openNewItem() {
     setEditing({
@@ -165,23 +162,17 @@ export function ContentManagement() {
     closeEditor()
   }
 
-  function deleteItem(item: ContentItem) {
-    const confirmed = window.confirm(
-      `Are you sure you want to delete "${item.title}"?`,
-    )
-
-    if (!confirmed) return
+  function deleteItem() {
+    if (!deleteTarget) return
 
     setContent((current) => ({
       ...current,
       [section]: current[section].filter(
-        (existing) => existing.id !== item.id,
+        (item) => item.id !== deleteTarget,
       ),
     }))
 
-    if (editing?.id === item.id) {
-      closeEditor()
-    }
+    setDeleteTarget(null)
   }
 
   return (
@@ -207,42 +198,6 @@ export function ContentManagement() {
         </span>
       </div>
 
-      {/* Content overview */}
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {sections.map((item) => (
-          <button
-            key={item}
-            type="button"
-            onClick={() => {
-              setSection(item)
-              setQuery('')
-            }}
-            className={cn(
-              'rounded-xl border p-4 text-left transition',
-              section === item
-                ? 'border-primary bg-accent/40'
-                : 'border-border bg-card hover:bg-secondary/40',
-            )}
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-muted-foreground">
-                {item}
-              </span>
-
-              <FileText className="size-4 text-primary" />
-            </div>
-
-            <p className="mt-2 text-2xl font-bold text-foreground">
-              {content[item].length}
-            </p>
-
-            <p className="mt-1 text-xs text-muted-foreground">
-              Content entries
-            </p>
-          </button>
-        ))}
-      </div>
-
       {/* Content section tabs */}
       <div
         className="mt-8 flex flex-wrap gap-2"
@@ -258,6 +213,7 @@ export function ContentManagement() {
             onClick={() => {
               setSection(item)
               setQuery('')
+              setDeleteTarget(null)
             }}
             className={cn(
               'rounded-lg px-4 py-2 text-sm font-semibold transition-colors',
@@ -294,93 +250,90 @@ export function ContentManagement() {
             className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-emerald-900"
           >
             <Plus aria-hidden="true" className="size-4" />
-            Add {sectionLabels[section]}
+            {addLabels[section]}
           </button>
         </div>
 
-        {/* Content list */}
+        {/* Content listing */}
         {filteredItems.length === 0 ? (
-          <div className="py-12 text-center">
-            <FileText className="mx-auto size-8 text-muted-foreground/50" />
-
-            <p className="mt-3 text-sm font-medium text-foreground">
-              No content found
-            </p>
-
-            <p className="mt-1 text-xs text-muted-foreground">
-              Try another search or create a new {sectionLabels[section].toLowerCase()}.
-            </p>
-          </div>
+          <p className="py-12 text-center text-sm text-muted-foreground">
+            No {section.toLowerCase()} match your search.
+          </p>
         ) : (
           <ul className="mt-4 divide-y divide-border">
             {filteredItems.map((item) => (
               <li
                 key={item.id}
-                className="flex items-start gap-2"
+                className="flex items-start gap-3 rounded-lg px-2 py-4 transition hover:bg-secondary/30"
               >
+                <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-primary">
+                  {section === 'Branches' ? (
+                    <MapPin aria-hidden="true" className="size-4" />
+                  ) : (
+                    <FileText aria-hidden="true" className="size-4" />
+                  )}
+                </span>
+
                 <button
                   type="button"
                   onClick={() => {
                     setEditing({ ...item })
                     setIsCreating(false)
                   }}
-                  className="flex min-w-0 flex-1 items-start gap-3 rounded-lg px-2 py-4 text-left hover:bg-secondary/50"
+                  className="min-w-0 flex-1 text-left"
                 >
-                  <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-primary">
-                    {section === 'Branches' ? (
-                      <MapPin aria-hidden="true" className="size-4" />
-                    ) : (
-                      <FileText aria-hidden="true" className="size-4" />
-                    )}
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-foreground">
+                      {item.title}
+                    </span>
+
+                    <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                      {item.category}
+                    </span>
+
+                    <span
+                      className={cn(
+                        'rounded-full px-2 py-0.5 text-[10px] font-semibold',
+                        item.status === 'Published'
+                          ? 'bg-accent text-primary'
+                          : 'bg-amber-50 text-amber-800',
+                      )}
+                    >
+                      {item.status}
+                    </span>
                   </span>
 
-                  <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-foreground">
-                        {item.title}
-                      </span>
-
-                      <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
-                        {item.category}
-                      </span>
-
-                      <span
-                        className={cn(
-                          'rounded-full px-2 py-0.5 text-[10px] font-semibold',
-                          item.status === 'Published'
-                            ? 'bg-accent text-primary'
-                            : 'bg-amber-50 text-amber-800',
-                        )}
-                      >
-                        {item.status}
-                      </span>
-                    </span>
-
-                    <span className="mt-1 block text-sm text-muted-foreground">
-                      {item.detail}
-                    </span>
+                  <span className="mt-1 block text-sm text-muted-foreground">
+                    {item.detail}
                   </span>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => deleteItem(item)}
-                  aria-label={`Delete ${item.title}`}
-                  className="mt-4 rounded-lg p-2 text-muted-foreground transition hover:bg-red-50 hover:text-red-600"
-                >
-                  <Trash2 aria-hidden="true" className="size-4" />
-                </button>
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditing({ ...item })
+                      setIsCreating(false)
+                    }}
+                    aria-label={`Edit ${item.title}`}
+                    className="rounded-lg p-2 text-muted-foreground hover:bg-secondary hover:text-foreground"
+                  >
+                    <Pencil aria-hidden="true" className="size-4" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setDeleteTarget(item.id)}
+                    aria-label={`Delete ${item.title}`}
+                    className="rounded-lg p-2 text-muted-foreground hover:bg-red-50 hover:text-red-600"
+                  >
+                    <Trash2 aria-hidden="true" className="size-4" />
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
         )}
-
-        <div className="mt-3 border-t border-border pt-3 text-xs text-muted-foreground">
-          Showing {filteredItems.length} of {content[section].length} entries
-          <span className="float-right">
-            {totalItems} total entries
-          </span>
-        </div>
       </section>
 
       {/* Content editor drawer */}
@@ -524,40 +477,75 @@ export function ContentManagement() {
                 </select>
               </div>
 
-              {/* Editor actions */}
-              <div className="flex justify-between gap-3 border-t border-border pt-5">
-                {!isCreating ? (
-                  <button
-                    type="button"
-                    onClick={() => deleteItem(editing)}
-                    className="inline-flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-50"
-                  >
-                    <Trash2 aria-hidden="true" className="size-4" />
-                    Delete
-                  </button>
-                ) : (
-                  <span />
-                )}
+              {/* Form actions */}
+              <div className="flex justify-end gap-3 border-t border-border pt-5">
+                <button
+                  type="button"
+                  onClick={closeEditor}
+                  className="rounded-lg border border-border px-4 py-2.5 text-sm font-semibold hover:bg-secondary"
+                >
+                  Cancel
+                </button>
 
-                <div className="flex gap-3">
-                  <button
-                    type="button"
-                    onClick={closeEditor}
-                    className="rounded-lg border border-border px-4 py-2.5 text-sm font-semibold hover:bg-secondary"
-                  >
-                    Cancel
-                  </button>
-
-                  <button
-                    type="submit"
-                    className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-emerald-900"
-                  >
-                    {isCreating ? 'Create item' : 'Save changes'}
-                  </button>
-                </div>
+                <button
+                  type="submit"
+                  className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-emerald-900"
+                >
+                  {isCreating ? 'Create item' : 'Save changes'}
+                </button>
               </div>
             </form>
           </aside>
+        </div>
+      )}
+
+      {/* Delete confirmation dialog */}
+      {deleteTarget && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/40 p-4"
+          onClick={() => setDeleteTarget(null)}
+        >
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="delete-heading"
+            className="w-full max-w-sm rounded-2xl border border-border bg-card p-6 shadow-xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex size-11 items-center justify-center rounded-full bg-red-50 text-red-600">
+              <Trash2 aria-hidden="true" className="size-5" />
+            </div>
+
+            <h2
+              id="delete-heading"
+              className="mt-4 text-lg font-bold text-foreground"
+            >
+              Delete content?
+            </h2>
+
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              Are you sure you want to delete this item? This action
+              will remove it from the current preview.
+            </p>
+
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="rounded-lg border border-border px-4 py-2.5 text-sm font-semibold hover:bg-secondary"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                onClick={deleteItem}
+                className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
