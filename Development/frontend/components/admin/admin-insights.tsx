@@ -170,6 +170,29 @@ export function AdminInsights() {
             )}
           </ul>
         )}
+
+        {/* Quick Check */}
+        {!open && (
+          <div className="mt-5 rounded-xl bg-secondary/60 p-4">
+            <p className="text-sm font-semibold">
+              Quick check
+            </p>
+
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">
+              Review pending KYC, new loan applications, and support
+              tickets from your dashboard queues.
+            </p>
+          </div>
+        )}
+
+        {/* Preview Information */}
+        <p className="mt-3 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          <Check
+            aria-hidden="true"
+            className="size-3.5"
+          />
+          Dismissed items return when the page reloads (preview only).
+        </p>
       </article>
     </section>
   )
