@@ -104,3 +104,33 @@ export function AdminErrorState({
     </div>
   )
 }
+
+// Status Badge
+export function AdminStatusBadge({
+  status,
+}: {
+  status: string
+}) {
+  const normalized = status.toUpperCase()
+
+  const style =
+    normalized.includes('VERIFIED') ||
+    normalized.includes('APPROVED') ||
+    normalized.includes('RESOLVED') ||
+    normalized.includes('PUBLISHED') ||
+    normalized === 'ACTIVE'
+      ? 'border-emerald-200 bg-accent text-primary'
+      : normalized.includes('REJECTED') ||
+          normalized.includes('FAILED') ||
+          normalized.includes('OVERDUE')
+        ? 'border-red-200 bg-red-50 text-red-700'
+        : 'border-amber-200 bg-amber-50 text-amber-800'
+
+  return (
+    <span
+      className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${style}`}
+    >
+      {status.replaceAll('_', ' ')}
+    </span>
+  )
+}

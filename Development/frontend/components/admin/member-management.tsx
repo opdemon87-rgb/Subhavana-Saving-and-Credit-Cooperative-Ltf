@@ -1,5 +1,5 @@
-
 'use client'
+
 
 import { useMemo, useState } from 'react'
 import {
@@ -11,6 +11,10 @@ import {
   X,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import {
+  AdminEmptyState,
+  AdminStatusBadge,
+} from '@/frontend/components/admin/admin-ui-states'
 
 type KycStatus = 'PENDING' | 'VERIFIED' | 'REJECTED'
 type AccountRole = 'MEMBER' | 'STAFF' | 'ADMIN'
@@ -357,14 +361,7 @@ export function MemberManagement() {
                   </td>
 
                   <td className="px-5 py-4">
-                    <span
-                      className={cn(
-                        'inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold',
-                        kycStyles[member.kycStatus],
-                      )}
-                    >
-                      {member.kycStatus}
-                    </span>
+                    <AdminStatusBadge status={member.kycStatus} />
                   </td>
 
                   <td className="px-5 py-4 text-muted-foreground">
