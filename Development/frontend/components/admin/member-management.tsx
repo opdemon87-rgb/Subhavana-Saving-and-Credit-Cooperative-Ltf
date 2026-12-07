@@ -1,6 +1,5 @@
 'use client'
 
-
 import { useMemo, useState } from 'react'
 import {
   BadgeCheck,
@@ -10,7 +9,6 @@ import {
   Users,
   X,
 } from 'lucide-react'
-import { cn } from '@/lib/utils'
 import {
   AdminEmptyState,
   AdminStatusBadge,
@@ -93,12 +91,6 @@ const previewMembers: Member[] = [
   },
 ]
 
-const kycStyles: Record<KycStatus, string> = {
-  PENDING: 'border-amber-200 bg-amber-50 text-amber-800',
-  VERIFIED: 'border-emerald-200 bg-accent text-primary',
-  REJECTED: 'border-red-200 bg-red-50 text-red-700',
-}
-
 const provinces = [
   'All provinces',
   'Bagmati',
@@ -159,59 +151,54 @@ export function MemberManagement() {
     setSelected(null)
   }
 
-  const totalMembers = members.length
-  const verifiedMembers = members.filter(
+  const memberAccounts = members.filter((member) => member.role === 'MEMBER')
+  const totalMembers = memberAccounts.length
+  const verifiedMembers = memberAccounts.filter(
     (member) => member.kycStatus === 'VERIFIED',
   ).length
-  const pendingMembers = members.filter(
+  const pendingMembers = memberAccounts.filter(
     (member) => member.kycStatus === 'PENDING',
   ).length
-  const rejectedMembers = members.filter(
+  const rejectedMembers = memberAccounts.filter(
     (member) => member.kycStatus === 'REJECTED',
   ).length
 
   return (
     <div className="space-y-6">
-      {/* Page heading */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
             Member Management
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            View members, manage account details and review KYC status.
+            View member accounts and review KYC status.
           </p>
         </div>
 
         <div className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm text-muted-foreground">
-          <Users className="h-4 w-4" />
+          <Users aria-hidden="true" className="size-4" />
           {totalMembers} members
         </div>
       </div>
 
-      {/* Summary cards */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-xl border border-border bg-card p-5">
+      <section aria-label="Member summary" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <article className="rounded-xl border border-border bg-card p-5">
           <div className="flex items-center justify-between">
             <p className="text-sm font-medium text-muted-foreground">
               Total members
             </p>
-            <Users className="h-5 w-5 text-primary" />
+            <Users aria-hidden="true" className="size-5 text-primary" />
           </div>
-          <p className="mt-3 text-2xl font-bold text-foreground">
-            {totalMembers}
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Registered accounts
-          </p>
-        </div>
+          <p className="mt-3 text-2xl font-bold text-foreground">{totalMembers}</p>
+          <p className="mt-1 text-xs text-muted-foreground">Member accounts</p>
+        </article>
 
-        <div className="rounded-xl border border-border bg-card p-5">
+        <article className="rounded-xl border border-border bg-card p-5">
           <div className="flex items-center justify-between">
             <p className="text-sm font-medium text-muted-foreground">
               Verified KYC
             </p>
-            <BadgeCheck className="h-5 w-5 text-emerald-600" />
+            <BadgeCheck aria-hidden="true" className="size-5 text-emerald-600" />
           </div>
           <p className="mt-3 text-2xl font-bold text-foreground">
             {verifiedMembers}
@@ -219,14 +206,14 @@ export function MemberManagement() {
           <p className="mt-1 text-xs text-muted-foreground">
             Verified member accounts
           </p>
-        </div>
+        </article>
 
-        <div className="rounded-xl border border-border bg-card p-5">
+        <article className="rounded-xl border border-border bg-card p-5">
           <div className="flex items-center justify-between">
             <p className="text-sm font-medium text-muted-foreground">
               Pending KYC
             </p>
-            <ChevronRight className="h-5 w-5 text-amber-600" />
+            <ChevronRight aria-hidden="true" className="size-5 text-amber-600" />
           </div>
           <p className="mt-3 text-2xl font-bold text-foreground">
             {pendingMembers}
@@ -234,33 +221,39 @@ export function MemberManagement() {
           <p className="mt-1 text-xs text-muted-foreground">
             Awaiting verification
           </p>
-        </div>
+        </article>
 
-        <div className="rounded-xl border border-border bg-card p-5">
+        <article className="rounded-xl border border-border bg-card p-5">
           <div className="flex items-center justify-between">
             <p className="text-sm font-medium text-muted-foreground">
               Rejected KYC
             </p>
-            <X className="h-5 w-5 text-red-600" />
+            <X aria-hidden="true" className="size-5 text-red-600" />
           </div>
           <p className="mt-3 text-2xl font-bold text-foreground">
             {rejectedMembers}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Rejected applications
+            Rejected member KYC
           </p>
-        </div>
-      </div>
+        </article>
+      </section>
 
-      {/* Search and filters */}
-      <div className="rounded-xl border border-border bg-card p-4">
+      <section
+        aria-label="Search and filter members"
+        className="rounded-xl border border-border bg-card p-4"
+      >
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Search
+              aria-hidden="true"
+              className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            />
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search name, email or phone..."
+              aria-label="Search members by name, email, or phone"
               className="h-10 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
             />
           </div>
@@ -270,6 +263,7 @@ export function MemberManagement() {
             onChange={(event) =>
               setKycFilter(event.target.value as 'ALL' | KycStatus)
             }
+            aria-label="Filter by KYC status"
             className="h-10 rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary"
           >
             <option value="ALL">All KYC statuses</option>
@@ -281,6 +275,7 @@ export function MemberManagement() {
           <select
             value={provinceFilter}
             onChange={(event) => setProvinceFilter(event.target.value)}
+            aria-label="Filter by province"
             className="h-10 rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary"
           >
             {provinces.map((province) => (
@@ -295,6 +290,7 @@ export function MemberManagement() {
             onChange={(event) =>
               setRoleFilter(event.target.value as 'ALL' | AccountRole)
             }
+            aria-label="Filter by account role"
             className="h-10 rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary"
           >
             <option value="ALL">All account roles</option>
@@ -303,15 +299,15 @@ export function MemberManagement() {
             <option value="ADMIN">Admin</option>
           </select>
         </div>
-      </div>
+      </section>
 
-      {/* Member table */}
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
+      <section
+        aria-label="Member list"
+        className="overflow-hidden rounded-xl border border-border bg-card"
+      >
         <div className="flex items-center justify-between border-b border-border px-5 py-4">
           <div>
-            <h2 className="font-semibold text-foreground">
-              Registered members
-            </h2>
+            <h2 className="font-semibold text-foreground">Registered accounts</h2>
             <p className="mt-1 text-xs text-muted-foreground">
               {filteredMembers.length} result
               {filteredMembers.length !== 1 ? 's' : ''} found
@@ -319,84 +315,88 @@ export function MemberManagement() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-left text-sm">
-            <thead className="border-b border-border bg-secondary/40 text-xs uppercase tracking-wide text-muted-foreground">
-              <tr>
-                <th className="px-5 py-3 font-medium">Member</th>
-                <th className="px-5 py-3 font-medium">Province</th>
-                <th className="px-5 py-3 font-medium">Role</th>
-                <th className="px-5 py-3 font-medium">KYC status</th>
-                <th className="px-5 py-3 font-medium">Joined</th>
-                <th className="px-5 py-3 text-right font-medium">Action</th>
-              </tr>
-            </thead>
-
-            <tbody className="divide-y divide-border">
-              {filteredMembers.map((member) => (
-                <tr
-                  key={member.id}
-                  className="transition hover:bg-secondary/30"
-                >
-                  <td className="px-5 py-4">
-                    <div className="font-semibold text-foreground">
-                      {member.fullName}
-                    </div>
-                    <div className="mt-1 text-xs text-muted-foreground">
-                      {member.email}
-                    </div>
-                  </td>
-
-                  <td className="px-5 py-4 text-muted-foreground">
-                    <span className="inline-flex items-center gap-1.5">
-                      <MapPin className="h-3.5 w-3.5" />
-                      {member.province}
-                    </span>
-                  </td>
-
-                  <td className="px-5 py-4">
-                    <span className="rounded-md bg-secondary px-2.5 py-1 text-xs font-medium text-foreground">
-                      {member.role}
-                    </span>
-                  </td>
-
-                  <td className="px-5 py-4">
-                    <AdminStatusBadge status={member.kycStatus} />
-                  </td>
-
-                  <td className="px-5 py-4 text-muted-foreground">
-                    {member.memberSince}
-                  </td>
-
-                  <td className="px-5 py-4 text-right">
-                    <button
-                      onClick={() => setSelected(member)}
-                      className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-foreground transition hover:bg-secondary"
-                    >
-                      View details
-                    </button>
-                  </td>
-                </tr>
-              ))}
-
-              {filteredMembers.length === 0 && (
+        {filteredMembers.length === 0 ? (
+          <div className="p-4">
+            <AdminEmptyState
+              title="No members found"
+              description="Try changing your search or filters."
+            />
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[760px] text-left text-sm">
+              <thead className="border-b border-border bg-secondary/40 text-xs uppercase tracking-wide text-muted-foreground">
                 <tr>
-                  <td
-                    colSpan={6}
-                    className="px-5 py-12 text-center text-sm text-muted-foreground"
-                  >
-                    No members found matching your filters.
-                  </td>
+                  <th scope="col" className="px-5 py-3 font-medium">Member</th>
+                  <th scope="col" className="px-5 py-3 font-medium">Province</th>
+                  <th scope="col" className="px-5 py-3 font-medium">Role</th>
+                  <th scope="col" className="px-5 py-3 font-medium">KYC status</th>
+                  <th scope="col" className="px-5 py-3 font-medium">Joined</th>
+                  <th scope="col" className="px-5 py-3 text-right font-medium">
+                    Action
+                  </th>
                 </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+              </thead>
 
-      {/* Member details drawer */}
+              <tbody className="divide-y divide-border">
+                {filteredMembers.map((member) => (
+                  <tr
+                    key={member.id}
+                    className="transition hover:bg-secondary/30"
+                  >
+                    <td className="px-5 py-4">
+                      <div className="font-semibold text-foreground">
+                        {member.fullName}
+                      </div>
+                      <div className="mt-1 text-xs text-muted-foreground">
+                        {member.email}
+                      </div>
+                    </td>
+
+                    <td className="px-5 py-4 text-muted-foreground">
+                      <span className="inline-flex items-center gap-1.5">
+                        <MapPin aria-hidden="true" className="size-3.5" />
+                        {member.province}
+                      </span>
+                    </td>
+
+                    <td className="px-5 py-4">
+                      <span className="rounded-md bg-secondary px-2.5 py-1 text-xs font-medium text-foreground">
+                        {member.role}
+                      </span>
+                    </td>
+
+                    <td className="px-5 py-4">
+                      <AdminStatusBadge status={member.kycStatus} />
+                    </td>
+
+                    <td className="px-5 py-4 text-muted-foreground">
+                      {member.memberSince}
+                    </td>
+
+                    <td className="px-5 py-4 text-right">
+                      <button
+                        type="button"
+                        onClick={() => setSelected(member)}
+                        aria-label={`View details for ${member.fullName}`}
+                        className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-foreground transition hover:bg-secondary"
+                      >
+                        View details
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
       {selected && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="member-details-heading"
           className="fixed inset-0 z-50 flex justify-end bg-black/40"
           onClick={() => setSelected(null)}
         >
@@ -406,7 +406,10 @@ export function MemberManagement() {
           >
             <div className="flex items-start justify-between">
               <div>
-                <h2 className="text-lg font-bold text-foreground">
+                <h2
+                  id="member-details-heading"
+                  className="text-lg font-bold text-foreground"
+                >
                   Member details
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
@@ -415,22 +418,23 @@ export function MemberManagement() {
               </div>
 
               <button
+                type="button"
                 onClick={() => setSelected(null)}
                 aria-label="Close member details"
                 className="rounded-lg p-2 text-muted-foreground transition hover:bg-secondary hover:text-foreground"
               >
-                <X className="h-5 w-5" />
+                <X aria-hidden="true" className="size-5" />
               </button>
             </div>
 
-            {/* Member profile */}
             <div className="mt-7 flex items-center gap-4">
-              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-lg font-bold text-primary">
+              <div className="flex size-14 items-center justify-center rounded-full bg-primary/10 text-lg font-bold text-primary">
                 {selected.fullName
                   .split(' ')
                   .map((part) => part[0])
                   .join('')
-                  .slice(0, 2)}
+                  .slice(0, 2)
+                  .toUpperCase()}
               </div>
 
               <div>
@@ -446,45 +450,43 @@ export function MemberManagement() {
               </div>
             </div>
 
-            {/* Contact information */}
-            <div className="mt-7">
+            <section className="mt-7">
               <h3 className="text-sm font-semibold text-foreground">
                 Contact information
               </h3>
 
-              <div className="mt-3 divide-y divide-border rounded-xl border border-border">
+              <dl className="mt-3 divide-y divide-border rounded-xl border border-border">
                 <div className="p-3">
-                  <p className="text-xs text-muted-foreground">Email address</p>
-                  <p className="mt-1 break-all text-sm font-medium text-foreground">
+                  <dt className="text-xs text-muted-foreground">Email address</dt>
+                  <dd className="mt-1 break-all text-sm font-medium text-foreground">
                     {selected.email}
-                  </p>
+                  </dd>
                 </div>
 
                 <div className="p-3">
-                  <p className="text-xs text-muted-foreground">Phone number</p>
-                  <p className="mt-1 text-sm font-medium text-foreground">
+                  <dt className="text-xs text-muted-foreground">Phone number</dt>
+                  <dd className="mt-1 text-sm font-medium text-foreground">
                     {selected.phone}
-                  </p>
+                  </dd>
                 </div>
 
                 <div className="p-3">
-                  <p className="text-xs text-muted-foreground">Province</p>
-                  <p className="mt-1 text-sm font-medium text-foreground">
+                  <dt className="text-xs text-muted-foreground">Province</dt>
+                  <dd className="mt-1 text-sm font-medium text-foreground">
                     {selected.province}
-                  </p>
+                  </dd>
                 </div>
 
                 <div className="p-3">
-                  <p className="text-xs text-muted-foreground">Account role</p>
-                  <p className="mt-1 text-sm font-medium text-foreground">
+                  <dt className="text-xs text-muted-foreground">Account role</dt>
+                  <dd className="mt-1 text-sm font-medium text-foreground">
                     {selected.role}
-                  </p>
+                  </dd>
                 </div>
-              </div>
-            </div>
+              </dl>
+            </section>
 
-            {/* KYC review */}
-            <div className="mt-7">
+            <section className="mt-7">
               <h3 className="text-sm font-semibold text-foreground">
                 KYC verification
               </h3>
@@ -500,17 +502,17 @@ export function MemberManagement() {
                     </p>
                   </div>
 
-                  <span
-                    className={cn(
-                      'rounded-full border px-2.5 py-1 text-xs font-semibold',
-                      kycStyles[selected.kycStatus],
-                    )}
-                  >
-                    {selected.kycStatus}
-                  </span>
+                  <AdminStatusBadge status={selected.kycStatus} />
                 </div>
 
+                <label
+                  htmlFor="member-kyc-status"
+                  className="sr-only"
+                >
+                  Update KYC status
+                </label>
                 <select
+                  id="member-kyc-status"
                   value={selected.kycStatus}
                   onChange={(event) =>
                     setSelected({
@@ -529,11 +531,11 @@ export function MemberManagement() {
                   Preview only. This does not update the member record.
                 </p>
               </div>
-            </div>
+            </section>
 
-            {/* Drawer actions */}
             <div className="mt-6 flex justify-end gap-3">
               <button
+                type="button"
                 onClick={() => setSelected(null)}
                 className="rounded-lg border border-border px-4 py-2.5 text-sm font-semibold transition hover:bg-secondary"
               >
@@ -541,6 +543,7 @@ export function MemberManagement() {
               </button>
 
               <button
+                type="button"
                 onClick={savePreviewStatus}
                 className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-emerald-900"
               >
