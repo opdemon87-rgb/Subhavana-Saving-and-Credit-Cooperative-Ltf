@@ -1,6 +1,10 @@
 
 import type { ReactNode } from 'react'
-import { Inbox, LoaderCircle } from 'lucide-react'
+import {
+  AlertCircle,
+  Inbox,
+  LoaderCircle,
+} from 'lucide-react'
 
 // Loading State
 export function AdminLoadingState({
@@ -57,19 +61,46 @@ export function AdminEmptyState({
     </div>
   )
 }
-export function AdminStatusBadge({ status }: { status: string }) {
-  const normalized = status.toUpperCase()
 
-  const style =
-    ['VERIFIED', 'APPROVED', 'RESOLVED', 'PUBLISHED', 'ACTIVE'].includes(normalized)
-      ? 'border-emerald-200 bg-accent text-primary'
-      : ['REJECTED', 'FAILED', 'OVERDUE'].includes(normalized)
-        ? 'border-red-200 bg-red-50 text-red-700'
-        : 'border-amber-200 bg-amber-50 text-amber-800'
-
+// Error State
+export function AdminErrorState({
+  message,
+  onRetry,
+}: {
+  message: string
+  onRetry?: () => void
+}) {
   return (
-    <span className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${style}`}>
-      {status.replace(/_/g, ' ')}
-    </span>
+    <div
+      role="alert"
+      className="rounded-2xl border border-red-200 bg-red-50 p-5 text-red-900"
+    >
+      <div className="flex items-start gap-3">
+        <AlertCircle
+          aria-hidden="true"
+          className="mt-0.5 size-5 shrink-0"
+        />
+
+        <div>
+          <h2 className="font-semibold">
+            Couldn’t load this section
+          </h2>
+
+          <p className="mt-1 text-sm">
+            {message}
+          </p>
+
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="mt-3 rounded-lg border border-red-300 px-3 py-1.5 text-sm font-semibold hover:bg-red-100"
+            >
+              Try again
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
   )
 }
