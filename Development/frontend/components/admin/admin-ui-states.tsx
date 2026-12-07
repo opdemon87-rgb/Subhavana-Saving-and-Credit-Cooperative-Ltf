@@ -57,3 +57,19 @@ export function AdminEmptyState({
     </div>
   )
 }
+export function AdminStatusBadge({ status }: { status: string }) {
+  const normalized = status.toUpperCase()
+
+  const style =
+    ['VERIFIED', 'APPROVED', 'RESOLVED', 'PUBLISHED', 'ACTIVE'].includes(normalized)
+      ? 'border-emerald-200 bg-accent text-primary'
+      : ['REJECTED', 'FAILED', 'OVERDUE'].includes(normalized)
+        ? 'border-red-200 bg-red-50 text-red-700'
+        : 'border-amber-200 bg-amber-50 text-amber-800'
+
+  return (
+    <span className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${style}`}>
+      {status.replace(/_/g, ' ')}
+    </span>
+  )
+}
