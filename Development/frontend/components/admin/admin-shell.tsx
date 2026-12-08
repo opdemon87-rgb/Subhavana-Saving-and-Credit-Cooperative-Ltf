@@ -5,11 +5,9 @@ import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
-  Bell,
   FileText,
   Headset,
   LayoutDashboard,
-  Settings,
   Users,
   Wallet,
 } from 'lucide-react'
@@ -18,12 +16,8 @@ const navigation = [
   { label: 'Overview', href: '/admin', icon: LayoutDashboard },
   { label: 'Members', href: '/admin/members', icon: Users },
   { label: 'Loan applications', href: '/admin/loans', icon: Wallet },
-  { label: 'Support inbox', href: '/admin/support', icon: Headset },// Adding the support inbox link to the navigation
+  { label: 'Support inbox', href: '/admin/support', icon: Headset },
   { label: 'Content', href: '/admin/content', icon: FileText },
-  { label: 'Settings', href: '/admin/settings', icon: Settings },
-  { label: 'Members', href: '/admin/members', icon: Users },
-  { label: 'Content', href: '/admin/content', icon: FileText }
-
 ]
 
 export function AdminShell({ children }: { children: ReactNode }) {
@@ -84,21 +78,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
             Cooperative administration
           </p>
 
-          <div className="flex items-center gap-3">
-            {/* Preview Status */}
-            <span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">
-              Frontend preview
-            </span>
-
-            {/* Notification Button */}
-            <button
-              type="button"
-              aria-label="Notifications (preview only)"
-              className="rounded-lg border border-border bg-card p-2 text-muted-foreground hover:text-foreground"
-            >
-              <Bell aria-hidden="true" className="size-4" />
-            </button>
-          </div>
         </header>
 
         {/* */}
