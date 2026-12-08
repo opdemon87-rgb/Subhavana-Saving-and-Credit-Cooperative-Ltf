@@ -8,13 +8,7 @@ import {
   Search,
   UserRound,
 } from 'lucide-react'
-
-import {
-  apiGet,
-  apiPatch,
-  ApiError,
-} from '@/lib/api-client'
-
+import { apiGet, apiPatch, ApiError } from '@/lib/api-client'
 import {
   AdminEmptyState,
   AdminErrorState,
@@ -22,14 +16,12 @@ import {
   AdminStatusBadge,
 } from '@/frontend/components/admin/admin-ui-states'
 
-// Loan application status
 type LoanStatus =
   | 'SUBMITTED'
   | 'UNDER_REVIEW'
   | 'APPROVED'
   | 'REJECTED'
 
-// Loan application data structure
 type LoanApplication = {
   id: string
   referenceNo: string
@@ -44,24 +36,19 @@ type LoanApplication = {
   createdAt: string
 }
 
-// Currency formatting
 function formatNpr(amount: number) {
   return `Rs. ${amount.toLocaleString('en-IN')}`
 }
 
-// Loan Queue Component
 export function LoanQueue() {
   const [applications, setApplications] = useState<LoanApplication[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-
   const [query, setQuery] = useState('')
-  const [filter, setFilter] = useState<'ALL' | LoanStatus>('ALL')
-
+  const [filter, setFilter] = useState('ALL')
   const [selected, setSelected] = useState<LoanApplication | null>(null)
   const [saving, setSaving] = useState(false)
 
-  // Load loan applications
   async function loadApplications() {
     setLoading(true)
     setError(null)
@@ -87,151 +74,325 @@ export function LoanQueue() {
     void loadApplications()
   }, [])
 
-  // Search and filter applications
   const filteredApplications = useMemo(() => {
-    const search = query.trim().toLowerCase()
+    const normalizedQuery = query.trim().toLowerCase()
 
     return applications.filter((application) => {
-      const matches = [
-        application.referenceNo,
-        application.fullName,
-        application.loanType,
-      ].some((value) => value.toLowerCase().includes(search))
+      const matchesQuery =
+        !normalizedQuery ||
+        application.referenceNo.toLowerCase().includes(normalizedQuery) ||
+        application.fullName.toLowerCase().includes(normalizedQuery) ||
+        application.loanType.toLowerCase().includes(normalizedQuery)
 
-      return (
-        matches &&
-        (filter === 'ALL' || filter === application.status)
-      )
+      const matchesFilter =
+        filter === 'ALL' || application.status === filter
+
+      return matchesQuery && matchesFilter
     })
   }, [applications, query, filter])
 
+  async function updateStatus(
+    status: Exclude<LoanStatus, 'SUBMITTED'>,
+  ) {
+    if (!selected) return
+
+    setSaving(true)
+    setError(null)
+
+    try {
+      const updated = await apiPatch<{
+        id: string
+        status: LoanStatus
+      }>(
+        `/api/admin/loan-applications/${encodeURIComponent(selected.id)}`,
+        { status },
+      )
+
+      setApplications((current) =>
+        current.map((application) =>
+          application.id === updated.id
+            ? { ...application, status: updated.status }
+            : application,
+        ),
+      )
+
+      setSelected((current) =>
+        current
+          ? { ...current, status: updated.status }
+          : current,
+      )
+    } catch (cause) {
+      setError(
+        cause instanceof ApiError
+          ? cause.message
+          : 'Could not update application status',
+      )
+    } finally {
+      setSaving(false)
+    }
+  }
+
   return (
-    <div className="space-y-6">
-      {/* Page Header */}
-      <header>
-        <p className="text-sm font-semibold uppercase tracking-wider text-primary">
-          Lending
-        </p>
-
-        <h1 className="mt-2 text-3xl font-bold tracking-tight">
-          Loan applications
+    <section className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold text-foreground">
+          Loan Applications
         </h1>
-
-        <p className="mt-2 text-sm text-muted-foreground">
-          Applications and review status from the cooperative database.
+        <p className="mt-1 text-sm text-muted-foreground">
+          Review and manage submitted loan applications.
         </p>
-      </header>
+      </div>
 
-      {/* Error State */}
       {error && (
         <AdminErrorState
           message={error}
-          onRetry={() => void loadApplications()}
+          onRetry={loadApplications}
         />
       )}
 
-      {/* Search and Filters */}
-      <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row">
+      <div className="flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
 
           <input
-            type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search applicant, reference or loan type"
-            className="h-10 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm"
+            placeholder="Search by applicant, reference or loan type..."
+            className="w-full rounded-lg border border-border bg-card py-2.5 pl-10 pr-4 text-sm outline-none focus:border-primary"
           />
         </div>
 
         <select
           value={filter}
-          onChange={(event) =>
-            setFilter(event.target.value as 'ALL' | LoanStatus)
-          }
-          aria-label="Filter by status"
-          className="h-10 rounded-lg border border-border bg-background px-3 text-sm sm:w-52"
+          onChange={(event) => setFilter(event.target.value)}
+          className="rounded-lg border border-border bg-card px-4 py-2.5 text-sm outline-none focus:border-primary"
         >
-          <option value="ALL">All statuses</option>
+          <option value="ALL">All applications</option>
           <option value="SUBMITTED">Submitted</option>
           <option value="UNDER_REVIEW">Under review</option>
           <option value="APPROVED">Approved</option>
           <option value="REJECTED">Rejected</option>
         </select>
-      </section>
+      </div>
 
-      {/* Loading State */}
       {loading ? (
-        <AdminLoadingState label="Loading loan applications" />
-      ) : !error && filteredApplications.length === 0 ? (
-        /* Empty State */
+        <AdminLoadingState label="Loading loan applications..." />
+      ) : filteredApplications.length === 0 ? (
         <AdminEmptyState
-          title={
-            applications.length === 0
-              ? 'No loan applications'
-              : 'No applications match'
-          }
-          description={
-            applications.length === 0
-              ? 'New applications will appear here.'
-              : 'Try a different search or status filter.'
-          }
+          title="No loan applications found"
+          description="Try changing your search or status filter."
         />
-      ) : !error ? (
-        /* Applications List */
-        <section className="overflow-hidden rounded-xl border border-border bg-card">
-          <ul className="divide-y divide-border">
+      ) : (
+        <div className="overflow-hidden rounded-xl border border-border bg-card">
+          <div className="divide-y divide-border">
             {filteredApplications.map((application) => (
-              <li key={application.id}>
-                <button
-                  type="button"
-                  onClick={() => setSelected(application)}
-                  className="flex w-full items-center gap-4 px-5 py-4 text-left hover:bg-secondary/40"
-                >
-                  {/* Applicant Icon */}
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                    <UserRound className="size-5" />
-                  </span>
+              <button
+                key={application.id}
+                type="button"
+                onClick={() => setSelected(application)}
+                className="flex w-full flex-col gap-4 p-4 text-left transition hover:bg-muted/40 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="flex min-w-0 items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                    <UserRound className="h-5 w-5" />
+                  </div>
 
-                  {/* Application Information */}
-                  <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-medium text-foreground">
                         {application.referenceNo}
-                      </span>
-
+                      </p>
                       <AdminStatusBadge status={application.status} />
-                    </span>
+                    </div>
 
-                    <span className="mt-1 block text-sm">
-                      {application.fullName} · {application.loanType}
-                    </span>
+                    <p className="mt-1 truncate text-sm font-medium text-foreground">
+                      {application.fullName}
+                    </p>
 
-                    <span className="mt-1 block text-xs text-muted-foreground">
-                      {new Date(application.createdAt).toLocaleString()}
-                    </span>
-                  </span>
+                    <p className="text-sm text-muted-foreground">
+                      {application.loanType}
+                    </p>
 
-                  {/* Loan Amount */}
-                  <span className="hidden text-right sm:block">
-                    <span className="block font-semibold">
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {new Date(application.createdAt).toLocaleDateString()}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-4 sm:justify-end">
+                  <div className="sm:text-right">
+                    <p className="font-semibold text-foreground">
                       {formatNpr(application.amount)}
-                    </span>
-
-                    <span className="mt-1 block text-xs text-muted-foreground">
+                    </p>
+                    <p className="text-xs text-muted-foreground">
                       {application.durationMonths} months
-                    </span>
-                  </span>
+                    </p>
+                  </div>
 
-                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-                </button>
-              </li>
+                  <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
+                </div>
+              </button>
             ))}
-          </ul>
-        </section>
-      ) : null}
+          </div>
+        </div>
+      )}
 
-      {/* Application Details Drawer will be added in Part 3 */}
-    </div>
+      {selected && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="loan-detail-title"
+          className="fixed inset-0 z-50 flex justify-end bg-black/40"
+          onClick={() => setSelected(null)}
+        >
+          <aside
+            className="h-full w-full max-w-xl overflow-y-auto bg-card p-6 shadow-xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-sm font-medium text-primary">
+                  {selected.referenceNo}
+                </p>
+
+                <h2
+                  id="loan-detail-title"
+                  className="mt-1 text-xl font-semibold text-foreground"
+                >
+                  Loan application
+                </h2>
+              </div>
+
+              <AdminStatusBadge status={selected.status} />
+            </div>
+
+            <div className="mt-8 space-y-6">
+              <div>
+                <h3 className="text-sm font-semibold text-foreground">
+                  Applicant information
+                </h3>
+
+                <div className="mt-3 space-y-2 text-sm">
+                  <p className="font-medium text-foreground">
+                    {selected.fullName}
+                  </p>
+                  <p className="text-muted-foreground">
+                    {selected.email}
+                  </p>
+                  <p className="text-muted-foreground">
+                    {selected.phone}
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-lg border border-border p-4">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <CalendarDays className="h-4 w-4" />
+                  Submitted
+                </div>
+
+                <p className="mt-1 text-sm font-medium text-foreground">
+                  {new Date(selected.createdAt).toLocaleString()}
+                </p>
+              </div>
+
+              <div>
+                <h3 className="text-sm font-semibold text-foreground">
+                  Loan details
+                </h3>
+
+                <div className="mt-3 grid grid-cols-2 gap-4">
+                  <div className="rounded-lg bg-muted/40 p-3">
+                    <p className="text-xs text-muted-foreground">
+                      Loan type
+                    </p>
+                    <p className="mt-1 text-sm font-medium text-foreground">
+                      {selected.loanType}
+                    </p>
+                  </div>
+
+                  <div className="rounded-lg bg-muted/40 p-3">
+                    <p className="text-xs text-muted-foreground">
+                      Amount requested
+                    </p>
+                    <p className="mt-1 text-sm font-medium text-foreground">
+                      {formatNpr(selected.amount)}
+                    </p>
+                  </div>
+
+                  <div className="rounded-lg bg-muted/40 p-3">
+                    <p className="text-xs text-muted-foreground">
+                      Duration
+                    </p>
+                    <p className="mt-1 text-sm font-medium text-foreground">
+                      {selected.durationMonths} months
+                    </p>
+                  </div>
+
+                  <div className="rounded-lg bg-muted/40 p-3">
+                    <p className="text-xs text-muted-foreground">
+                      Status
+                    </p>
+                    <div className="mt-1">
+                      <AdminStatusBadge status={selected.status} />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <h3 className="text-sm font-semibold text-foreground">
+                  Loan purpose
+                </h3>
+
+                <p className="mt-2 rounded-lg bg-muted/40 p-4 text-sm leading-relaxed text-muted-foreground">
+                  {selected.purpose || 'No purpose provided.'}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-8 border-t border-border pt-6">
+              {selected.status === 'SUBMITTED' ||
+              selected.status === 'UNDER_REVIEW' ? (
+                <div className="flex flex-wrap gap-3">
+                  {selected.status === 'SUBMITTED' && (
+                    <button
+                      type="button"
+                      onClick={() => void updateStatus('UNDER_REVIEW')}
+                      disabled={saving}
+                      className="rounded-lg border border-border px-4 py-2.5 text-sm font-medium text-foreground transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {saving ? 'Saving…' : 'Start review'}
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => void updateStatus('REJECTED')}
+                    disabled={saving}
+                    className="rounded-lg border border-red-200 px-4 py-2.5 text-sm font-medium text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Reject
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => void updateStatus('APPROVED')}
+                    disabled={saving}
+                    className="rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {saving ? 'Saving…' : 'Approve'}
+                  </button>
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  This application has a final status and cannot be changed.
+                </p>
+              )}
+            </div>
+          </aside>
+        </div>
+      )}
+    </section>
   )
 }
