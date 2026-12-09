@@ -73,6 +73,45 @@ export function SupportQueue() {
     })
   }, [requests, query, filter])
 
+  async function updateStatus(status: 'IN_PROGRESS' | 'RESOLVED') {
+    if (!selected) return
+
+    setSaving(true)
+    setError(null)
+
+    try {
+      const updated = await apiPatch<{
+        id: string
+        status: SupportStatus
+      }>(
+        `/api/admin/support/${encodeURIComponent(selected.id)}`,
+        { status },
+      )
+
+      setRequests((current) =>
+        current.map((item) =>
+          item.id === updated.id
+            ? { ...item, status: updated.status }
+            : item,
+        ),
+      )
+
+      setSelected((current) =>
+        current
+          ? { ...current, status: updated.status }
+          : current,
+      )
+    } catch (cause) {
+      setError(
+        cause instanceof ApiError
+          ? cause.message
+          : 'Could not update support status',
+      )
+    } finally {
+      setSaving(false)
+    }
+  }
+
   return (
     <div className="space-y-6">
       <header>
@@ -187,7 +226,108 @@ export function SupportQueue() {
         </section>
       ) : null}
 
-      {/* Support request details drawer will be added in Part 3. */}
+      {selected && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="support-detail-title"
+          className="fixed inset-0 z-50 flex justify-end bg-black/40"
+          onClick={() => setSelected(null)}
+        >
+          <aside
+            className="h-full w-full max-w-lg overflow-y-auto bg-card p-6 shadow-xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <p className="text-xs font-semibold text-primary">
+              {selected.ticketNo}
+            </p>
+
+            <h2
+              id="support-detail-title"
+              className="mt-2 text-xl font-bold"
+            >
+              {selected.subject}
+            </h2>
+
+            <dl className="mt-5 grid gap-3 rounded-xl border border-border p-4 text-sm sm:grid-cols-2">
+              <div>
+                <dt className="text-xs text-muted-foreground">Name</dt>
+                <dd className="mt-1">
+                  {selected.anonymous
+                    ? 'Anonymous'
+                    : selected.fullName || '—'}
+                </dd>
+              </div>
+
+              <div>
+                <dt className="text-xs text-muted-foreground">Email</dt>
+                <dd className="mt-1 break-all">
+                  {selected.email || '—'}
+                </dd>
+              </div>
+
+              <div>
+                <dt className="text-xs text-muted-foreground">Phone</dt>
+                <dd className="mt-1">
+                  {selected.phone || '—'}
+                </dd>
+              </div>
+
+              <div>
+                <dt className="text-xs text-muted-foreground">Received</dt>
+                <dd className="mt-1">
+                  {new Date(selected.createdAt).toLocaleString()}
+                </dd>
+              </div>
+            </dl>
+
+            <p className="mt-5 text-sm font-semibold">Message</p>
+
+            <p className="mt-2 whitespace-pre-wrap rounded-xl border border-border p-4 text-sm leading-6 text-muted-foreground">
+              {selected.message}
+            </p>
+
+            <p className="mt-5 text-sm">
+              Current status: <AdminStatusBadge status={selected.status} />
+            </p>
+
+            <div className="mt-6 flex justify-end gap-3">
+              {selected.status === 'RECEIVED' && (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => void updateStatus('IN_PROGRESS')}
+                  className="rounded-lg border border-border px-4 py-2 text-sm font-semibold disabled:opacity-50"
+                >
+                  {saving ? 'Saving…' : 'Start working'}
+                </button>
+              )}
+
+              {selected.status !== 'RESOLVED' && (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => void updateStatus('RESOLVED')}
+                  className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+                >
+                  {saving ? 'Saving…' : 'Resolve request'}
+                </button>
+              )}
+
+              {selected.status === 'RESOLVED' && (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => void updateStatus('IN_PROGRESS')}
+                  className="rounded-lg border border-border px-4 py-2 text-sm font-semibold disabled:opacity-50"
+                >
+                  {saving ? 'Saving…' : 'Reopen'}
+                </button>
+              )}
+            </div>
+          </aside>
+        </div>
+      )}
     </div>
   )
 }
