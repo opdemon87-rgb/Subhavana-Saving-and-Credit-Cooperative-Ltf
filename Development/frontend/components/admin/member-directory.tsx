@@ -260,7 +260,72 @@ export function MemberDirectory() {
         </div>
       ) : null}
 
-      {/* KYC review drawer will be added in Part 3. */}
+      {selected && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="member-review-title"
+          className="fixed inset-0 z-50 flex justify-end bg-black/40"
+          onClick={() => setSelected(null)}
+        >
+          <aside
+            className="h-full w-full max-w-md overflow-y-auto bg-card p-6 shadow-xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2
+              id="member-review-title"
+              className="text-xl font-bold"
+            >
+              Review KYC
+            </h2>
+
+            <p className="mt-1 text-sm text-muted-foreground">
+              {selected.fullName} · {selected.email}
+            </p>
+
+            <div className="mt-6 space-y-3 rounded-xl border border-border p-4 text-sm">
+              <p>
+                <span className="text-muted-foreground">Phone:</span>{' '}
+                {selected.phone}
+              </p>
+
+              <p>
+                <span className="text-muted-foreground">Province:</span>{' '}
+                {selected.province || '—'}
+              </p>
+
+              <p>
+                <span className="text-muted-foreground">Role:</span>{' '}
+                {selected.role}
+              </p>
+
+              <p className="flex items-center gap-2">
+                <span className="text-muted-foreground">Status:</span>
+                <AdminStatusBadge status={selected.kycStatus} />
+              </p>
+            </div>
+
+            {selected.role !== 'MEMBER' ||
+            selected.kycStatus !== 'PENDING' ? (
+              <p className="mt-5 text-sm text-muted-foreground">
+                Only pending member KYC records can be reviewed.
+              </p>
+            ) : (
+              <div className="mt-6 rounded-lg bg-muted/40 p-4">
+                <p className="text-sm font-medium">
+                  KYC review required
+                </p>
+
+                <p className="mt-1 text-sm text-muted-foreground">
+                  This member is eligible for KYC verification.
+                  You can approve or reject the KYC status in the
+                  next step.
+                </p>
+              </div>
+            )}
+          </aside>
+        </div>
+      )}
     </div>
   )
 }
