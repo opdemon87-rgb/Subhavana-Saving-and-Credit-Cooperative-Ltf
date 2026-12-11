@@ -2,12 +2,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import {
-  BadgeCheck,
-  MapPin,
-  Search,
-  Users,
-} from 'lucide-react'
+import { BadgeCheck, MapPin, Search, Users } from 'lucide-react'
 import { apiGet, apiPatch, ApiError } from '@/lib/api-client'
 import {
   AdminEmptyState,
@@ -34,7 +29,7 @@ export function MemberDirectory() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
-  const [kycFilter, setKycFilter] = useState<'ALL' | KycStatus>('ALL')
+  const [kycFilter, setKycFilter] = useState('ALL')
   const [selected, setSelected] = useState<Member | null>(null)
   const [saving, setSaving] = useState(false)
 
@@ -43,12 +38,11 @@ export function MemberDirectory() {
     setError(null)
 
     try {
-      setMembers(
-        await apiGet<Member[]>('/api/admin/members'),
-      )
+      const data = await apiGet<Member[]>('/api/admin/members')
+      setMembers(data)
     } catch (cause) {
       setError(
-        cause instanceof Error
+        cause instanceof ApiError
           ? cause.message
           : 'Could not load members',
       )
@@ -61,204 +55,227 @@ export function MemberDirectory() {
     void loadMembers()
   }, [])
 
+  const pendingCount = members.filter(
+    (member) => member.kycStatus === 'PENDING',
+  ).length
+
+  const verifiedCount = members.filter(
+    (member) => member.kycStatus === 'VERIFIED',
+  ).length
+
   const filteredMembers = useMemo(() => {
     const search = query.trim().toLowerCase()
 
     return members.filter((member) => {
       const matchesSearch =
         !search ||
-        [member.fullName, member.email, member.phone].some(
-          (value) => value.toLowerCase().includes(search),
-        )
+        member.fullName.toLowerCase().includes(search) ||
+        member.email.toLowerCase().includes(search) ||
+        member.phone.includes(search)
 
-      return (
-        matchesSearch &&
-        (kycFilter === 'ALL' || member.kycStatus === kycFilter)
-      )
+      const matchesKyc =
+        kycFilter === 'ALL' || member.kycStatus === kycFilter
+
+      return matchesSearch && matchesKyc
     })
   }, [members, query, kycFilter])
 
-  const pending = members.filter(
-    (member) => member.kycStatus === 'PENDING',
-  ).length
+  async function updateKyc(
+    kycStatus: Exclude<KycStatus, 'PENDING'>,
+  ) {
+    if (!selected || saving) return
 
-  const verified = members.filter(
-    (member) => member.kycStatus === 'VERIFIED',
-  ).length
+    setSaving(true)
+    setError(null)
+
+    try {
+      const updated = await apiPatch<{
+        id: string
+        kycStatus: KycStatus
+      }>(
+        `/api/admin/members/${encodeURIComponent(selected.id)}`,
+        { kycStatus },
+      )
+
+      setMembers((current) =>
+        current.map((member) =>
+          member.id === updated.id
+            ? { ...member, kycStatus: updated.kycStatus }
+            : member,
+        ),
+      )
+
+      setSelected(null)
+    } catch (cause) {
+      setError(
+        cause instanceof ApiError
+          ? cause.message
+          : 'Could not update KYC status',
+      )
+    } finally {
+      setSaving(false)
+    }
+  }
 
   return (
     <div className="space-y-6">
-      <header>
-        <p className="text-sm font-semibold uppercase tracking-wider text-primary">
-          Members
-        </p>
-
-        <h1 className="mt-2 text-3xl font-bold tracking-tight">
-          Member management
-        </h1>
-
-        <p className="mt-2 text-sm text-muted-foreground">
-          Member records and KYC status from the cooperative database.
-        </p>
-      </header>
-
-      {error && (
-        <AdminErrorState
-          message={error}
-          onRetry={() => void loadMembers()}
-        />
-      )}
-
-      <section
-        aria-label="Member totals"
-        className="grid gap-4 sm:grid-cols-3"
-      >
-        <article className="rounded-xl border border-border bg-card p-5">
-          <Users className="size-5 text-primary" />
-
-          <p className="mt-3 text-sm text-muted-foreground">
-            Members
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">
+            Member Directory
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Manage registered members and review their KYC status.
           </p>
-
-          <p className="mt-1 text-2xl font-bold">
-            {members.length}
-          </p>
-        </article>
-
-        <article className="rounded-xl border border-border bg-card p-5">
-          <BadgeCheck className="size-5 text-primary" />
-
-          <p className="mt-3 text-sm text-muted-foreground">
-            Verified KYC
-          </p>
-
-          <p className="mt-1 text-2xl font-bold">
-            {verified}
-          </p>
-        </article>
-
-        <article className="rounded-xl border border-border bg-card p-5">
-          <BadgeCheck className="size-5 text-amber-700" />
-
-          <p className="mt-3 text-sm text-muted-foreground">
-            Pending KYC
-          </p>
-
-          <p className="mt-1 text-2xl font-bold">
-            {pending}
-          </p>
-        </article>
-      </section>
-
-      <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search name, email or phone"
-            className="h-10 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm"
-          />
         </div>
 
-        <select
-          value={kycFilter}
-          onChange={(event) =>
-            setKycFilter(event.target.value as 'ALL' | KycStatus)
-          }
-          aria-label="Filter by KYC status"
-          className="h-10 rounded-lg border border-border bg-background px-3 text-sm sm:w-48"
-        >
-          <option value="ALL">All KYC statuses</option>
-          <option value="PENDING">Pending</option>
-          <option value="VERIFIED">Verified</option>
-          <option value="REJECTED">Rejected</option>
-        </select>
-      </section>
+        <div className="flex items-center gap-2 rounded-lg border bg-card px-4 py-2 text-sm">
+          <Users className="size-4 text-primary" />
+          <span className="font-semibold">{members.length}</span>
+          <span className="text-muted-foreground">Total members</span>
+        </div>
+      </div>
 
-      {loading ? (
-        <AdminLoadingState label="Loading member records" />
-      ) : !error && filteredMembers.length === 0 ? (
-        <AdminEmptyState
-          title={
-            members.length === 0
-              ? 'No members yet'
-              : 'No members match'
-          }
-          description={
-            members.length === 0
-              ? 'Member records will appear here when available.'
-              : 'Try a different search or KYC filter.'
-          }
-        />
-      ) : !error ? (
-        <div className="overflow-x-auto rounded-xl border border-border bg-card">
-          <table className="w-full min-w-[700px] text-left text-sm">
-            <thead className="border-b border-border bg-secondary/40 text-xs uppercase text-muted-foreground">
-              <tr>
-                <th className="px-5 py-3 font-medium">Member</th>
-                <th className="px-5 py-3 font-medium">Phone</th>
-                <th className="px-5 py-3 font-medium">Province</th>
-                <th className="px-5 py-3 font-medium">Role</th>
-                <th className="px-5 py-3 font-medium">KYC</th>
-                <th className="px-5 py-3 font-medium">Joined</th>
-                <th className="px-5 py-3" />
-              </tr>
-            </thead>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="rounded-xl border bg-card p-5">
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-muted-foreground">
+              Pending KYC
+            </p>
+            <Users className="size-5 text-amber-500" />
+          </div>
+          <p className="mt-3 text-3xl font-bold">{pendingCount}</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Members awaiting verification
+          </p>
+        </div>
 
-            <tbody className="divide-y divide-border">
-              {filteredMembers.map((member) => (
-                <tr key={member.id}>
-                  <td className="px-5 py-4">
-                    <p className="font-semibold">
-                      {member.fullName}
-                    </p>
+        <div className="rounded-xl border bg-card p-5">
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-muted-foreground">
+              Verified Members
+            </p>
+            <BadgeCheck className="size-5 text-emerald-500" />
+          </div>
+          <p className="mt-3 text-3xl font-bold">{verifiedCount}</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Successfully verified members
+          </p>
+        </div>
+      </div>
 
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {member.email}
-                    </p>
-                  </td>
+      <div className="rounded-xl border bg-card">
+        <div className="flex flex-col gap-3 border-b p-4 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search by name, email or phone..."
+              className="h-10 w-full rounded-lg border bg-background pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-primary/30"
+            />
+          </div>
 
-                  <td className="px-5 py-4">
-                    {member.phone}
-                  </td>
+          <select
+            value={kycFilter}
+            onChange={(event) => setKycFilter(event.target.value)}
+            className="h-10 rounded-lg border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-primary/30"
+          >
+            <option value="ALL">All KYC statuses</option>
+            <option value="PENDING">Pending</option>
+            <option value="VERIFIED">Verified</option>
+            <option value="REJECTED">Rejected</option>
+          </select>
+        </div>
 
-                  <td className="px-5 py-4">
-                    <span className="inline-flex items-center gap-1.5">
-                      <MapPin className="size-3.5" />
-                      {member.province || '—'}
-                    </span>
-                  </td>
+        {error && (
+          <div className="p-4">
+            <AdminErrorState
+  message={error}
+  onRetry={() => void loadMembers()}
+/>
+          </div>
+        )}
 
-                  <td className="px-5 py-4">
-                    {member.role}
-                  </td>
-
-                  <td className="px-5 py-4">
-                    <AdminStatusBadge status={member.kycStatus} />
-                  </td>
-
-                  <td className="px-5 py-4">
-                    {new Date(member.memberSince).toLocaleDateString()}
-                  </td>
-
-                  <td className="px-5 py-4 text-right">
-                    <button
-                      type="button"
-                      onClick={() => setSelected(member)}
-                      className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary"
-                    >
-                      Review
-                    </button>
-                  </td>
+        {loading ? (
+          <div className="p-8">
+            <AdminLoadingState label="Loading members..." />
+          </div>
+        ) : filteredMembers.length === 0 ? (
+          <div className="p-8">
+            <AdminEmptyState
+              title="No members found"
+              description="Try changing your search or KYC status filter."
+            />
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-muted/40 text-xs uppercase text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-3 font-semibold">Member</th>
+                  <th className="px-4 py-3 font-semibold">Phone</th>
+                  <th className="px-4 py-3 font-semibold">Province</th>
+                  <th className="px-4 py-3 font-semibold">Role</th>
+                  <th className="px-4 py-3 font-semibold">KYC Status</th>
+                  <th className="px-4 py-3 font-semibold">Joined</th>
+                  <th className="px-4 py-3 text-right font-semibold">
+                    Action
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+
+              <tbody className="divide-y">
+                {filteredMembers.map((member) => (
+                  <tr key={member.id} className="hover:bg-muted/20">
+                    <td className="px-4 py-4">
+                      <div className="font-medium">{member.fullName}</div>
+                      <div className="mt-1 text-xs text-muted-foreground">
+                        {member.email}
+                      </div>
+                    </td>
+
+                    <td className="whitespace-nowrap px-4 py-4">
+                      {member.phone}
+                    </td>
+
+                    <td className="px-4 py-4">
+                      <div className="flex items-center gap-1.5">
+                        <MapPin className="size-3.5 text-muted-foreground" />
+                        {member.province || '—'}
+                      </div>
+                    </td>
+
+                    <td className="px-4 py-4">{member.role}</td>
+
+                    <td className="px-4 py-4">
+                      <AdminStatusBadge status={member.kycStatus} />
+                    </td>
+
+                    <td className="whitespace-nowrap px-4 py-4 text-muted-foreground">
+                      {new Date(member.memberSince).toLocaleDateString()}
+                    </td>
+
+                    <td className="px-4 py-4 text-right">
+                      <button
+                        type="button"
+                        onClick={() => setSelected(member)}
+                        className="rounded-lg border px-3 py-1.5 text-xs font-semibold transition hover:bg-muted"
+                      >
+                        Review
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        <div className="border-t px-4 py-3 text-xs text-muted-foreground">
+          Showing {filteredMembers.length} of {members.length} members
         </div>
-      ) : null}
+      </div>
 
       {selected && (
         <div
@@ -266,43 +283,65 @@ export function MemberDirectory() {
           aria-modal="true"
           aria-labelledby="member-review-title"
           className="fixed inset-0 z-50 flex justify-end bg-black/40"
-          onClick={() => setSelected(null)}
+          onClick={() => !saving && setSelected(null)}
         >
           <aside
             className="h-full w-full max-w-md overflow-y-auto bg-card p-6 shadow-xl"
             onClick={(event) => event.stopPropagation()}
           >
-            <h2
-              id="member-review-title"
-              className="text-xl font-bold"
-            >
-              Review KYC
-            </h2>
+            <div className="flex items-start justify-between">
+              <div>
+                <h2
+                  id="member-review-title"
+                  className="text-xl font-bold"
+                >
+                  Review KYC
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Review member information and verification status.
+                </p>
+              </div>
 
-            <p className="mt-1 text-sm text-muted-foreground">
-              {selected.fullName} · {selected.email}
-            </p>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => setSelected(null)}
+                className="rounded-lg px-3 py-1 text-sm text-muted-foreground hover:bg-muted disabled:opacity-50"
+                aria-label="Close review panel"
+              >
+                ✕
+              </button>
+            </div>
 
-            <div className="mt-6 space-y-3 rounded-xl border border-border p-4 text-sm">
-              <p>
-                <span className="text-muted-foreground">Phone:</span>{' '}
-                {selected.phone}
+            <div className="mt-6 rounded-xl border p-4">
+              <h3 className="font-semibold">{selected.fullName}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {selected.email}
               </p>
 
-              <p>
-                <span className="text-muted-foreground">Province:</span>{' '}
-                {selected.province || '—'}
-              </p>
+              <div className="mt-4 space-y-3 text-sm">
+                <div className="flex justify-between gap-4">
+                  <span className="text-muted-foreground">Phone</span>
+                  <span className="font-medium">{selected.phone}</span>
+                </div>
 
-              <p>
-                <span className="text-muted-foreground">Role:</span>{' '}
-                {selected.role}
-              </p>
+                <div className="flex justify-between gap-4">
+                  <span className="text-muted-foreground">Province</span>
+                  <span className="font-medium">
+                    {selected.province || 'Not provided'}
+                  </span>
+                </div>
 
-              <p className="flex items-center gap-2">
-                <span className="text-muted-foreground">Status:</span>
-                <AdminStatusBadge status={selected.kycStatus} />
-              </p>
+                <div className="flex justify-between gap-4">
+                  <span className="text-muted-foreground">Role</span>
+                  <span className="font-medium">{selected.role}</span>
+                </div>
+
+                <div className="flex justify-between gap-4">
+                  <span className="text-muted-foreground">KYC Status</span>
+                  <AdminStatusBadge status={selected.kycStatus} />
+                </div>
+              </div>
             </div>
 
             {selected.role !== 'MEMBER' ||
@@ -311,16 +350,41 @@ export function MemberDirectory() {
                 Only pending member KYC records can be reviewed.
               </p>
             ) : (
-              <div className="mt-6 rounded-lg bg-muted/40 p-4">
-                <p className="text-sm font-medium">
-                  KYC review required
-                </p>
+              <div className="mt-6">
+                <div className="rounded-lg bg-muted/40 p-4">
+                  <h3 className="text-sm font-semibold">
+                    KYC review required
+                  </h3>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                    Confirm that the member&apos;s submitted information
+                    has been checked before approving or rejecting
+                    their KYC status.
+                  </p>
+                </div>
 
-                <p className="mt-1 text-sm text-muted-foreground">
-                  This member is eligible for KYC verification.
-                  You can approve or reject the KYC status in the
-                  next step.
-                </p>
+                {error && (
+                  <p className="mt-3 text-sm text-red-600">{error}</p>
+                )}
+
+                <div className="mt-6 flex justify-end gap-3">
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => void updateKyc('REJECTED')}
+                    className="rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-700 disabled:opacity-50"
+                  >
+                    {saving ? 'Saving…' : 'Reject'}
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => void updateKyc('VERIFIED')}
+                    className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+                  >
+                    {saving ? 'Saving…' : 'Verify member'}
+                  </button>
+                </div>
               </div>
             )}
           </aside>
