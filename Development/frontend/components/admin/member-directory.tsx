@@ -61,6 +61,23 @@ export function MemberDirectory() {
     void loadMembers()
   }, [])
 
+  const filteredMembers = useMemo(() => {
+    const search = query.trim().toLowerCase()
+
+    return members.filter((member) => {
+      const matchesSearch =
+        !search ||
+        [member.fullName, member.email, member.phone].some(
+          (value) => value.toLowerCase().includes(search),
+        )
+
+      return (
+        matchesSearch &&
+        (kycFilter === 'ALL' || member.kycStatus === kycFilter)
+      )
+    })
+  }, [members, query, kycFilter])
+
   const pending = members.filter(
     (member) => member.kycStatus === 'PENDING',
   ).length
@@ -133,14 +150,117 @@ export function MemberDirectory() {
         </article>
       </section>
 
+      <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search name, email or phone"
+            className="h-10 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm"
+          />
+        </div>
+
+        <select
+          value={kycFilter}
+          onChange={(event) =>
+            setKycFilter(event.target.value as 'ALL' | KycStatus)
+          }
+          aria-label="Filter by KYC status"
+          className="h-10 rounded-lg border border-border bg-background px-3 text-sm sm:w-48"
+        >
+          <option value="ALL">All KYC statuses</option>
+          <option value="PENDING">Pending</option>
+          <option value="VERIFIED">Verified</option>
+          <option value="REJECTED">Rejected</option>
+        </select>
+      </section>
+
       {loading ? (
         <AdminLoadingState label="Loading member records" />
-      ) : (
+      ) : !error && filteredMembers.length === 0 ? (
         <AdminEmptyState
-          title="Member statistics loaded"
-          description="Search, filtering and member records will be added in the next parts."
+          title={
+            members.length === 0
+              ? 'No members yet'
+              : 'No members match'
+          }
+          description={
+            members.length === 0
+              ? 'Member records will appear here when available.'
+              : 'Try a different search or KYC filter.'
+          }
         />
-      )}
+      ) : !error ? (
+        <div className="overflow-x-auto rounded-xl border border-border bg-card">
+          <table className="w-full min-w-[700px] text-left text-sm">
+            <thead className="border-b border-border bg-secondary/40 text-xs uppercase text-muted-foreground">
+              <tr>
+                <th className="px-5 py-3 font-medium">Member</th>
+                <th className="px-5 py-3 font-medium">Phone</th>
+                <th className="px-5 py-3 font-medium">Province</th>
+                <th className="px-5 py-3 font-medium">Role</th>
+                <th className="px-5 py-3 font-medium">KYC</th>
+                <th className="px-5 py-3 font-medium">Joined</th>
+                <th className="px-5 py-3" />
+              </tr>
+            </thead>
+
+            <tbody className="divide-y divide-border">
+              {filteredMembers.map((member) => (
+                <tr key={member.id}>
+                  <td className="px-5 py-4">
+                    <p className="font-semibold">
+                      {member.fullName}
+                    </p>
+
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {member.email}
+                    </p>
+                  </td>
+
+                  <td className="px-5 py-4">
+                    {member.phone}
+                  </td>
+
+                  <td className="px-5 py-4">
+                    <span className="inline-flex items-center gap-1.5">
+                      <MapPin className="size-3.5" />
+                      {member.province || '—'}
+                    </span>
+                  </td>
+
+                  <td className="px-5 py-4">
+                    {member.role}
+                  </td>
+
+                  <td className="px-5 py-4">
+                    <AdminStatusBadge status={member.kycStatus} />
+                  </td>
+
+                  <td className="px-5 py-4">
+                    {new Date(member.memberSince).toLocaleDateString()}
+                  </td>
+
+                  <td className="px-5 py-4 text-right">
+                    <button
+                      type="button"
+                      onClick={() => setSelected(member)}
+                      className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary"
+                    >
+                      Review
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+
+      {/* KYC review drawer will be added in Part 3. */}
     </div>
   )
 }
