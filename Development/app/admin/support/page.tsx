@@ -1,5 +1,5 @@
-import { AdminOverview } from '@/frontend/components/admin/admin-overview'
+import { SupportQueue } from '@/frontend/components/admin/support-queue'
 
-export default function AdminPage() {
-  return <AdminOverview />
+export default function AdminSupportPage() {
+  return <SupportQueue />
 }

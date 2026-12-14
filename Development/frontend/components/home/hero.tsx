@@ -1,11 +1,9 @@
-import Image from 'next/image'
-import { Calculator, HandCoins, PiggyBank, ShieldCheck, Smartphone } from 'lucide-react'
+import { Building2, Calculator, HandCoins, PiggyBank, ShieldCheck } from 'lucide-react'
 
 const quickActions = [
-  { title: 'Open Savings', desc: 'Start in 10 minutes', icon: PiggyBank, href: '#rates' },
-  { title: 'Apply for Loan', desc: 'Quick approval', icon: HandCoins, href: '/apply-loan' },
+  { title: 'Savings options', desc: 'Explore account types', icon: PiggyBank, href: '#rates' },
+  { title: 'Apply for Loan', desc: 'Submit a request for review', icon: HandCoins, href: '/apply-loan' },
   { title: 'Calculate EMI', desc: 'Plan repayments', icon: Calculator, href: '#emi' },
-  
 ]
 
 export function Hero() {
@@ -15,51 +13,55 @@ export function Hero() {
         <div>
           <span className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-accent px-3 py-1 text-xs font-semibold text-primary">
             <ShieldCheck className="size-3.5" aria-hidden="true" />
-            Registered under Department of Cooperatives · Est. 2065 B.S.
+            Subhavana Saving and Credit Cooperative
           </span>
           <h1 className="mt-5 text-pretty text-4xl font-bold leading-tight tracking-tight text-foreground md:text-5xl lg:text-6xl">
             सुभावना बचत तथा ऋण सहकारी संस्था लि.{' '}
             <span className="text-primary">सदस्यको सहकारी</span>
           </h1>
           <p className="mt-6 max-w-xl text-pretty text-lg leading-relaxed text-muted-foreground">
-            Serving Small Business Owners and Families in Kathmandu since 2065 B.S. with competitive
-            savings rates, affordable credit, and member-first cooperative banking.
+            Explore savings options, loan applications, and member services.
+            Contact the cooperative to confirm current availability, terms, and
+            eligibility.
           </p>
 
           <dl className="mt-10 flex flex-wrap gap-x-8 gap-y-4">
             <div>
-              <dt className="text-xs text-muted-foreground">Savings up to</dt>
-              <dd className="text-2xl font-bold text-foreground">12% p.a.</dd>
+              <dt className="text-xs text-muted-foreground">Member services</dt>
+              <dd className="text-2xl font-bold text-foreground">Savings</dd>
             </div>
             <div className="border-l pl-8">
-              <dt className="text-xs text-muted-foreground">Loans at</dt>
-              <dd className="text-2xl font-bold text-foreground">16% p.a.</dd>
+              <dt className="text-xs text-muted-foreground">Member services</dt>
+              <dd className="text-2xl font-bold text-foreground">Loans</dd>
             </div>
             <div className="sm:border-l sm:pl-8">
-              <dt className="text-xs text-muted-foreground">Member-owned since</dt>
+              <dt className="text-xs text-muted-foreground">Established</dt>
               <dd className="text-2xl font-bold text-foreground">2065 B.S.</dd>
             </div>
           </dl>
         </div>
 
         <div className="relative">
-          <div className="relative aspect-[4/3] overflow-hidden rounded-3xl shadow-xl">
-            <Image
-              src="/images/hero-community.png"
-              alt="Members of Subhavana Saving and Credit Cooperative, Maharajgunj"
-              fill
-              priority
-              sizes="(min-width: 1024px) 50vw, 100vw"
-              className="object-cover"
-            />
+          <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-100 via-emerald-50 to-amber-100 shadow-xl">
+            <div className="text-center">
+              <span className="mx-auto flex size-20 items-center justify-center rounded-3xl bg-white/80 text-primary shadow-sm">
+                <Building2 className="size-10" aria-hidden="true" />
+              </span>
+              <p className="mt-4 font-semibold text-foreground">Community photo pending</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                An approved cooperative image can be added here.
+              </p>
+            </div>
           </div>
           <div className="absolute -bottom-6 left-4 flex items-center gap-3 rounded-2xl border bg-background p-4 shadow-lg sm:left-6">
             <span className="flex size-10 items-center justify-center rounded-full bg-gold/15 text-amber-700">
               <ShieldCheck className="size-5" aria-hidden="true" />
             </span>
             <div>
-              <p className="text-sm font-semibold text-foreground">Deposits protected</p>
-              <p className="text-xs text-muted-foreground">Under DCGF savings guarantee</p>
+              <p className="text-sm font-semibold text-foreground">Need product details?</p>
+              <p className="text-xs text-muted-foreground">
+                Confirm current terms with the cooperative.
+              </p>
             </div>
           </div>
         </div>

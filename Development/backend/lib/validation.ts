@@ -1,15 +1,15 @@
 import { z } from 'zod'
 
 export const registerSchema = z.object({
-  fullName: z.string().min(2).max(120),
-  email: z.string().email(),
-  phone: z.string().regex(/^9\d{9}$/, 'Must be 10 digits starting with 9'),
+  fullName: z.string().trim().min(2).max(120),
+  email: z.string().trim().toLowerCase().email(),
+  phone: z.string().trim().regex(/^9\d{9}$/, 'Must be 10 digits starting with 9'),
   password: z.string().min(8).max(128),
   province: z.string().optional(),
 })
 
 export const loginSchema = z.object({
-  email: z.string().email(),
+  email: z.string().trim().toLowerCase().email(),
   password: z.string().min(1),
 })
 
